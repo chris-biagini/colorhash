@@ -1,0 +1,139 @@
+{
+  "colorhash": 1,
+  "generator": {
+    "source": "Petroff 2021, arXiv:2107.02270, 10-color qualitative set",
+    "lab": "v7",
+    "mode": "petroff10",
+    "n": 10,
+    "lightFloor": 0.3,
+    "note": "bg cells are Petroff verbatim; lightFg/darkFg/led are BANDS renderings of the same hues"
+  },
+  "hash": {
+    "algo": "fnv1a32",
+    "input": "utf8-nfc",
+    "n": 10
+  },
+  "scores": {
+    "identity": 6.1,
+    "lightFg": 3,
+    "darkFg": 3.7,
+    "led": 6.1,
+    "worst": 3
+  },
+  "observer": {
+    "margSev": [
+      0,
+      0.225,
+      0.45,
+      0.675,
+      0.9
+    ],
+    "sevWeights": [
+      0.004219102262990408,
+      0.011746744549372282,
+      0.2104242490059523,
+      0.5173984821258706,
+      0.2562114220558145
+    ],
+    "sevMean": 0.6732845510418669,
+    "S": null,
+    "declaredPrior": "deutan",
+    "declaredWeights": [
+      0.0013887273073292055,
+      0.001397734983587288,
+      0.0014326399720739121,
+      0.0015530120177473007,
+      0.0019220108626550004,
+      0.0029260027634769783,
+      0.005345718905492987,
+      0.010497035404055456,
+      0.020145507135340496,
+      0.0359498509662182,
+      0.05837206536681494,
+      0.08545979013352295,
+      0.11237956655547666,
+      0.13250938019368733,
+      0.14000015518301961,
+      0.1325093801936873,
+      0.11237956655547661,
+      0.08545979013352288,
+      0.058372065366814885
+    ],
+    "rgSevRatio": 0.35714285714285715,
+    "worstPair": 1.101511590162957,
+    "worstPairUnits": "threshold",
+    "measured": false
+  },
+  "cells": [
+    {
+      "bg": "#3f90da",
+      "bgText": "#000000",
+      "lightFg": "#005897",
+      "darkFg": "#61b1fd",
+      "led": "#1e74bc"
+    },
+    {
+      "bg": "#ffa90e",
+      "bgText": "#000000",
+      "lightFg": "#a06800",
+      "darkFg": "#ffc06c",
+      "led": "#dd9100"
+    },
+    {
+      "bg": "#bd1f01",
+      "bgText": "#ffffff",
+      "lightFg": "#770e00",
+      "darkFg": "#f2573e",
+      "led": "#8f1400"
+    },
+    {
+      "bg": "#94a4a2",
+      "bgText": "#000000",
+      "lightFg": "#2a706a",
+      "darkFg": "#84c8c1",
+      "led": "#7a8987"
+    },
+    {
+      "bg": "#832db6",
+      "bgText": "#ffffff",
+      "lightFg": "#55007e",
+      "darkFg": "#b361ea",
+      "led": "#660094"
+    },
+    {
+      "bg": "#a96b59",
+      "bgText": "#000000",
+      "lightFg": "#733a2a",
+      "darkFg": "#d08f7c",
+      "led": "#8c503f"
+    },
+    {
+      "bg": "#e76300",
+      "bgText": "#000000",
+      "lightFg": "#913b00",
+      "darkFg": "#ff8b50",
+      "led": "#be5000"
+    },
+    {
+      "bg": "#b9ac70",
+      "bgText": "#000000",
+      "lightFg": "#776a2f",
+      "darkFg": "#cfc285",
+      "led": "#9e9156"
+    },
+    {
+      "bg": "#717581",
+      "bgText": "#ffffff",
+      "lightFg": "#3a456d",
+      "darkFg": "#8c9ac9",
+      "led": "#565a66"
+    },
+    {
+      "bg": "#92dadd",
+      "bgText": "#000000",
+      "lightFg": "#448b8f",
+      "darkFg": "#9de5e8",
+      "led": "#78c0c3"
+    }
+  ]
+}

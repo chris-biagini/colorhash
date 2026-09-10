@@ -1,0 +1,23 @@
+#!/bin/sh
+# led-test — paint the macropad with 12 hex colors for N seconds (default 60).
+# usage: led-test '#ff0000' '#00ff00' ... (12 colors) [hold]
+#
+# Writes cfg.state_dir/ledtest.json; keymakerd's ledtest watcher picks it up
+# within ~1s, linearizes to PWM, and sends one frame to the pad. The pad holds
+# it (app LED writes gated) until the hold expires or the app is switched.
+set -eu
+dir="${KEYMAKER_STATE_DIR:-$HOME/.local/state/keymaker}"
+# Exact count on purpose: silently ignoring args 14+ would lose half a pasted
+# 24-color palette and the eyeball test would quietly be of the wrong thing.
+[ $# -eq 12 ] || [ $# -eq 13 ] || { echo "need 12 hex colors [+ hold seconds], got $#" >&2; exit 2; }
+hold=60
+if [ $# -eq 13 ]; then hold=${13}; fi
+case $hold in (*[!0-9]*|'') echo "hold must be 1-300" >&2; exit 2;; esac
+[ "$hold" -ge 1 ] && [ "$hold" -le 300 ] || { echo "hold must be 1-300" >&2; exit 2; }
+# mkdir -p because only CoachStore creates the state dir today, and lazily.
+mkdir -p "$dir"
+# tmp + rename: the watcher must never read a half-written spool.
+printf '{"colors":["%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s"],"hold":%s}\n' \
+  "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "${10}" "${11}" "${12}" "$hold" \
+  > "$dir/ledtest.json.tmp" && mv "$dir/ledtest.json.tmp" "$dir/ledtest.json"
+echo "spooled - pad updates within ~1s (keymaker.service must be running)"

@@ -1,0 +1,15 @@
+{
+  "hash": [
+    { "input": "",           "fnv1a32": "811c9dc5", "mod12": 1 },
+    { "input": "a",          "fnv1a32": "e40c292c", "mod12": 4 },
+    { "input": "mirepoix",   "fnv1a32": "2f81feba", "mod12": 10 },
+    { "input": "oracle",     "fnv1a32": "f4e20ef7", "mod12": 11 },
+    { "input": "keymaker",   "fnv1a32": "a43019fc", "mod12": 0 },
+    { "input": "dotfiles",   "fnv1a32": "953c3a9f", "mod12": 3 },
+    { "input": "ws-3",       "fnv1a32": "a90090df", "mod12": 11 },
+    { "input": "dev2",       "fnv1a32": "6a09948a", "mod12": 2 },
+    { "input": "café",       "fnv1a32": "a82b5049", "mod12": 1 },
+    { "input": "recipe box", "fnv1a32": "9a56501a", "mod12": 10 }
+  ],
+  "palette": null
+}

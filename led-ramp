@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""led-ramp - find the macropad's "is this key even on?" floor, empirically.
+
+The question this answers
+-------------------------
+colorhash needs to know the lowest lightness a palette cell can carry before a
+lit key stops reading as lit on the physical pad, in the room it lives in. That
+is a property of the LEDs, the keycaps, and the ambient light -- not something
+any amount of arithmetic settles. So: light a ramp, count the keys you can see.
+
+It paints the 12 keys with final PWM duty 1..12 (out of 255) in reading order,
+darkest first:
+
+      [ 1 ][ 2 ][ 3 ]
+      [ 4 ][ 5 ][ 6 ]
+      [ 7 ][ 8 ][ 9 ]
+      [10 ][11 ][12 ]
+
+Count the keys you can see lit. The lowest visible number IS the floor, in PWM.
+The table printed below maps each step back to the OKLab lightness a palette
+cell would need to land there, under both of Cockpit's rendering states.
+
+Why the sent hex does not look like the target
+----------------------------------------------
+Two transforms sit between a palette hex and emitted light:
+
+  Cockpit, active   : pwm = v                     [encoded byte used as duty]
+  Cockpit, occupied : pwm = int(v * OCCUPIED_SCALE)
+  pad, all paths    : x BRIGHTNESS (0.3), applied by neopixel
+
+led-test used to gamma-DEcode on top of that, which made the same hex render
+differently through the bridge than through the app; it no longer does, so a
+hex sent here lands on the pixel unmodified. This script therefore targets PWM
+directly: key 1 is sent as a mid-grey hex because that is the byte whose
+occupied rendering emits PWM 1, not because it is a mid-grey color.
+
+Scaling a gamma-ENCODED byte multiplies emitted light by roughly f**2.2, not f.
+At the old OCCUPIED_SCALE of 0.25 that meant ~4.7% of the active key's light,
+collapsing the whole palette into a 13-step PWM window. That measurement is
+what this tool exists to produce, and what raised the scale.
+
+usage:
+  led-ramp                        neutral ramp (conservative: no chroma light)
+  led-ramp --hue 250              same lightness steps, in a hue, with chroma
+  led-ramp --hue 250 --chroma 0.2
+  led-ramp --hold 180
+"""
+import argparse
+import math
+import os
+import subprocess
+import sys
+
+BRIGHTNESS = 0.3        # keymaker firmware/pad/framework.py
+OCCUPIED_SCALE = 0.55   # keymaker shared/km_palette.py
+N_KEYS = 12
+
+
+# ---------- sRGB / OKLab ----------
+
+def srgb_encode(x):
+    x = min(1.0, max(0.0, x))
+    return 12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055
+
+
+def srgb_decode(x):
+    return x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4
+
+
+def oklab_to_lin(L, a, b):
+    l_ = L + 0.3963377774 * a + 0.2158037573 * b
+    m_ = L - 0.1055613458 * a - 0.0638541728 * b
+    s_ = L - 0.0894841775 * a - 1.2914855480 * b
+    l, m, s = l_ ** 3, m_ ** 3, s_ ** 3
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def lin_to_byte(c):
+    return max(0, min(255, round(255 * srgb_encode(c))))
+
+
+def byte_to_L(v):
+    """Byte of a NEUTRAL color -> its OKLab L (all channels equal => L = lin**(1/3))."""
+    return srgb_decode(v / 255) ** (1 / 3)
+
+
+# ---------- the pad's pipelines ----------
+
+def pixel_value_for(target_pwm):
+    """What pixels[n] must hold for the pad to emit `target_pwm` after BRIGHTNESS.
+
+    ceil, not round, and the difference is the whole ramp. neopixel applies
+    brightness as a scale on the stored byte, and whether it truncates or rounds
+    is a library detail we should not have to know. ceil(e / 0.3) lands every
+    product just above its integer (1.2, 2.1, 3.0, 4.2 ...), so floor and round
+    agree on all twelve rungs. Plain round() collapses them: it produced two 3s,
+    two 6s, two 9s, and a step 1 that emitted 0 -- a ramp whose darkest key was
+    genuinely off, which would have measured this tool instead of the pad.
+    """
+    return max(1, min(255, math.ceil(target_pwm / BRIGHTNESS)))
+
+
+def emitted(pixel_value):
+    """What the pad actually emits after BRIGHTNESS (floor and round agree)."""
+    return int(pixel_value * BRIGHTNESS)
+
+
+def precompensate(pixel_value):
+    """The hex byte to send so the pad's pixel ends up holding pixel_value.
+
+    led-test no longer gamma-decodes, so this is the identity. Kept as a named
+    seam: if the bridge ever gains a transform again, it belongs here and not
+    smeared through the ramp construction.
+    """
+    return max(0, min(255, pixel_value))
+
+
+def palette_byte_for(pixel_value, state):
+    """The palette hex byte that Cockpit would turn into `pixel_value`.
+
+    Returns None when the state cannot reach it (occupied caps at byte 255).
+    """
+    if state == "active":
+        return pixel_value
+    v = math.ceil(pixel_value / OCCUPIED_SCALE)  # inverse of int(v * SCALE)
+    return v if v <= 255 else None
+
+
+# ---------- ramp construction ----------
+
+def neutral_ramp():
+    """One key per final-PWM step 1..12. Max resolution exactly where the floor is."""
+    rows = []
+    for step in range(1, N_KEYS + 1):
+        pv = pixel_value_for(step)
+        rows.append({"step": step, "pixel": (pv, pv, pv)})
+    return rows
+
+
+def hue_ramp(hue_deg, chroma):
+    """The neutral ramp's OKLab lightnesses, rendered in a hue.
+
+    Answers the sharper question: at the lightness where a GREY key becomes
+    visible, is a BLUE key -- whose light sits in the channel the eye weights
+    least -- still visible?
+    """
+    rows = []
+    h = math.radians(hue_deg)
+    for step in range(1, N_KEYS + 1):
+        pv = pixel_value_for(step)
+        occ = palette_byte_for(pv, "occupied")
+        if occ is None:
+            L = 1.0
+        else:
+            L = byte_to_L(occ)
+        a, b = chroma * math.cos(h), chroma * math.sin(h)
+        pal = tuple(lin_to_byte(c) for c in oklab_to_lin(L, a, b))
+        # Cockpit occupied: x0.25 on each encoded byte.
+        rows.append({"step": step, "L": L,
+                     "pixel": tuple(int(c * OCCUPIED_SCALE) for c in pal),
+                     "palette": pal})
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser(
+        description="Light a PWM ramp on the macropad to find the lit/off floor.")
+    ap.add_argument("--hue", type=float, default=None,
+                    help="OKLab hue in degrees (0-360). Omit for a neutral ramp.")
+    ap.add_argument("--chroma", type=float, default=0.14,
+                    help="OKLab chroma for --hue mode (default 0.14).")
+    ap.add_argument("--hold", type=int, default=120,
+                    help="seconds to hold the ramp (1-300, default 120).")
+    args = ap.parse_args()
+
+    if not 1 <= args.hold <= 300:
+        sys.exit("hold must be 1-300")
+    if args.hue is not None and not 0 <= args.hue <= 360:
+        sys.exit("hue must be 0-360")
+
+    rows = hue_ramp(args.hue, args.chroma) if args.hue is not None else neutral_ramp()
+
+    hexes = []
+    print()
+    if args.hue is None:
+        print("  NEUTRAL RAMP - no chroma, so this is the conservative floor:")
+        print("  a colored cell at the same lightness emits at least this much light.")
+        print()
+        print(f"  {'key':>4} {'PWM':>4} {'sent':>8} | palette L needed:  "
+              f"{'occupied':>9} {'active':>8}")
+        print("  " + "-" * 62)
+        for r in rows:
+            pv = r["pixel"][0]
+            h = precompensate(pv)
+            hexes.append("#%02x%02x%02x" % (h, h, h))
+            occ = palette_byte_for(pv, "occupied")
+            act = palette_byte_for(pv, "active")
+            occ_s = f"{byte_to_L(occ):9.3f}" if occ is not None else "  unreach"
+            act_s = f"{byte_to_L(act):8.3f}" if act is not None else " unreach"
+            print(f"  {r['step']:>4} {emitted(pv):>4} {hexes[-1]:>8} | "
+                  f"{'':17} {occ_s} {act_s}")
+    else:
+        print(f"  HUE RAMP - hue {args.hue:g} deg, chroma {args.chroma:g},")
+        print("  at the same OKLab lightnesses the neutral ramp uses.")
+        print()
+        print(f"  {'key':>4} {'L':>6} {'palette hex':>12} {'occupied PWM':>14} {'sent':>9}")
+        print("  " + "-" * 52)
+        for r in rows:
+            comp = tuple(precompensate(c) for c in r["pixel"])
+            hexes.append("#%02x%02x%02x" % comp)
+            pal = "#%02x%02x%02x" % r["palette"]
+            pwm = ",".join(str(emitted(c)) for c in r["pixel"])
+            print(f"  {r['step']:>4} {r['L']:6.3f} {pal:>12} {pwm:>14} {hexes[-1]:>9}")
+
+    print()
+    print("  Layout (reading order, darkest first):")
+    for i in range(0, N_KEYS, 3):
+        print("      " + " ".join(f"[{rows[i + j]['step']:>2} ]" for j in range(3)))
+    print()
+    print("  >>> Count the keys you can see lit. The lowest number you can make")
+    print("  >>> out is the floor, in PWM. Look from where you normally sit, in")
+    print("  >>> the light you normally have on -- both change the answer.")
+    print()
+
+    sender = os.path.join(os.path.dirname(os.path.abspath(__file__)), "led-test")
+    if not os.access(sender, os.X_OK):
+        sys.exit(f"led-test not executable at {sender}")
+    subprocess.run([sender, *hexes, str(args.hold)], check=True)
+
+
+if __name__ == "__main__":
+    main()

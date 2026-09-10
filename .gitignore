@@ -1,0 +1,10 @@
+# check_palette.py leaves this behind whenever it is run from this directory.
+__pycache__/
+
+# palette.json used to be ignored as a per-observer lab export. As of 2026-08-21 the
+# shipping palette is Petroff 10, generated reproducibly by make-petroff-palette.mjs and
+# checked in as the frozen contract every consumer reads. It is source now.
+#
+# A palette from an actual quiz run is still a personal artifact — keep those out of the
+# repo under any other name.
+*-observer.json

@@ -1,0 +1,3265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+  
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>colorhash lab v7</title>
+<style>
+  :root{
+    --ink:#0e1114; --panel:#161a1e; --panel2:#1c2126; --line:#2a3138;
+    --text:#dfe3e6; --dim:#8b949c; --faint:#5a636b;
+    --mono:ui-monospace,'SF Mono','JetBrains Mono','Cascadia Code',Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important}}
+  body{background:var(--ink);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;padding-bottom:80px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  header{padding:44px 0 10px}
+  header h1{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.5px}
+  header h1 .dim{color:var(--faint);font-weight:400}
+  header p{color:var(--dim);max-width:66ch;margin-top:8px;font-size:14px}
+  .pipeline{font-family:var(--mono);font-size:12px;color:var(--faint);margin-top:14px;letter-spacing:.4px}
+
+  section{margin-top:34px}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);
+           border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .eyebrow .hint{letter-spacing:0;text-transform:none;color:var(--faint);font-size:11px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+
+  /* controls */
+  .modehead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  .modedesc{font-size:12.5px;color:var(--dim);max-width:60ch}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 28px;margin-top:16px}
+  .ctl label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:8px}
+  .ctl label output{color:var(--text)}
+  input[type=range]{width:100%;accent-color:#9aa4ad;background:transparent}
+  .seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;width:fit-content}
+  .seg button{background:transparent;border:0;color:var(--dim);font-family:var(--mono);font-size:12px;padding:7px 14px;cursor:pointer;border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--panel2);color:var(--text)}
+  .seg button:focus-visible,input:focus-visible,.copybtn:focus-visible,textarea:focus-visible{outline:2px solid #9aa4ad;outline-offset:2px}
+  .checks label{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--dim);cursor:pointer;margin-top:6px}
+  .checks input{accent-color:#9aa4ad}
+  .hidden{display:none!important}
+  .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);margin-top:4px}
+  .subnote{font-size:11px;color:var(--faint);margin-top:6px}
+
+  /* vision switcher */
+  .visionbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--ink) 88%,transparent);
+             backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 0;margin-top:28px}
+  .visionbar .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .visionbar .lbl{font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+  .visionbar .note{font-size:11px;color:var(--faint)}
+
+  /* swatches */
+  .swrow{display:flex;flex-wrap:wrap;gap:10px}
+  .sw{width:86px}
+  .sw .chip{height:56px;border-radius:7px;border:1px solid rgba(255,255,255,.07)}
+  .sw .meta{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:5px;line-height:1.35}
+  .sw .meta b{color:var(--text);font-weight:500}
+  .sw.small{width:44px}
+  .sw.small .chip{height:26px;border-radius:5px}
+  .sw.tiny{width:26px}
+  .sw.tiny .chip{height:20px;border-radius:4px}
+
+  /* lattice grid */
+  .latmeta{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .latmeta b{color:var(--text);font-weight:500}
+  .latgrid{display:flex;flex-direction:column;gap:6px}
+  .latrow{display:flex;align-items:center;gap:6px}
+  .latrow .rowlbl{font-family:var(--mono);font-size:10px;color:var(--faint);width:46px;flex:none}
+  .cell{width:38px}
+  .cell .chip{height:30px;border-radius:5px;border:1px solid rgba(255,255,255,.08)}
+  .cell .idx{font-family:var(--mono);font-size:9.5px;color:var(--faint);text-align:center;margin-top:2px}
+  .axis{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:8px;padding-left:52px;display:flex;justify-content:space-between;max-width:560px}
+
+  .scoretbl{font-family:var(--mono);font-size:12px;border-collapse:collapse;margin-top:16px}
+  .scoretbl th,.scoretbl td{padding:4px 14px 4px 0;text-align:left;color:var(--dim);font-weight:400}
+  .scoretbl td.num{color:var(--text)}
+  .scoretbl td.low{text-decoration:underline dotted}
+  .scoretbl td.na{color:var(--faint)}
+  .scorenote{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:8px;max-width:640px}
+  .worst{display:flex;align-items:center;gap:12px;margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--dim);flex-wrap:wrap}
+  .worst .pair{display:flex}
+  .worst .pair span{width:34px;height:34px;border-radius:6px;border:1px solid rgba(255,255,255,.08)}
+  .worst .pair span+span{margin-left:-6px}
+
+  /* prior art */
+  .prior{display:grid;gap:14px}
+  .prior .row{display:grid;grid-template-columns:150px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .prior .row:last-child{border-bottom:0}
+  .prior .name{font-family:var(--mono);font-size:12px;color:var(--text)}
+  .prior .name small{display:block;color:var(--faint);font-size:10.5px;margin-top:2px}
+  .prior .scores{font-family:var(--mono);font-size:11px;color:var(--dim);text-align:right;line-height:1.6;white-space:nowrap}
+  .prior .scores b{color:var(--text);font-weight:500}
+  @media(max-width:700px){.prior .row{grid-template-columns:1fr;gap:8px}.prior .scores{text-align:left}}
+
+  /* playground */
+  .pg textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--text);
+               font-family:var(--mono);font-size:13px;padding:10px;resize:vertical;min-height:44px}
+  .stages{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:760px){.stages{grid-template-columns:1fr}}
+  .stage{border-radius:9px;padding:14px;border:1px solid var(--line)}
+  .stage h4{font-family:var(--mono);font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;opacity:.65}
+  .stage .items{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  .stage .fg{font-family:var(--mono);font-size:13px;font-weight:600}
+  .stage .tag{font-family:var(--mono);font-size:12px;font-weight:600;padding:3px 9px;border-radius:5px}
+  .stage.light{background:#f2efe9}
+  .stage.light h4{color:#3a3f44}
+  .stage.dark{background:#101418}
+  .stage.led{background:#000;grid-column:1/-1}
+  .ledstrip{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:6px 2px}
+  .led-item{display:flex;flex-direction:column;align-items:center;gap:7px}
+  .led-dot{width:22px;height:22px;border-radius:50%}
+  .led-item small{font-family:var(--mono);font-size:10px;color:#666}
+  .pgnote{font-size:11.5px;color:var(--faint);margin-top:10px}
+
+  /* handoff */
+  pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;
+      font-family:var(--mono);font-size:11.5px;line-height:1.55;color:#c7ccd1;max-height:440px}
+  .copybtn{background:var(--panel2);border:1px solid var(--line);color:var(--text);font-family:var(--mono);font-size:12px;
+           padding:7px 14px;border-radius:7px;cursor:pointer;margin-bottom:10px}
+  .copybtn:hover{border-color:#4a545e}
+  .seg button:disabled{opacity:.35;cursor:not-allowed}
+  footer{margin-top:40px;font-size:12px;color:var(--faint)}
+
+  /* calibration */
+  .calintro{font-size:13.5px;color:var(--dim);max-width:74ch}
+  .calintro b,.calintro i{color:var(--text)}
+  .calbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:center}
+  .calcode{font-family:var(--mono);font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:8px 10px;min-width:280px}
+  .calprog{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  /* block-grid stimulus (spec §5, Task 8): a 4x3 CSS grid rendered at the macropad's
+     true physical key size — see DEFAULT_PX_PER_KEY in CORE for what pitch/cap/bezel
+     represent. background:#000 stands in for the pad's case, matching the bezel gap. */
+  .calscale{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--dim);flex-wrap:wrap}
+  .calscale input[type=range]{width:160px}
+  .keygrid{display:grid;background:#000;width:max-content;margin:18px 0 12px}
+  .keycap{position:relative}
+  /* Marking channel: a double black/white ring (achromatic, no hue involved at all) —
+     it stays legible even if the two marked keys render as literally identical grey,
+     and it survives every CVD simulation because it carries no color of its own. */
+  .keycap.marked{box-shadow:inset 0 0 0 2px #000, inset 0 0 0 5px #fff}
+  .keycap.empty{background:#111}
+  /* Task 11: the taste phase's status-bar half -- a candidate palette rendered as
+     dark-theme window-title text on a Nord-dark ground, so a preference vote covers
+     BOTH places the palette actually lives, not just the key grid. */
+  .tastebar{background:#2e3440;border-radius:6px;padding:8px 10px;margin-top:4px;
+    display:flex;flex-wrap:wrap;gap:2px 14px;font-family:var(--mono);font-size:12.5px}
+  .tastesurf { font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+               opacity: .65; margin: 6px 0 3px; }
+  .tastebar-item{font-weight:600}
+  .ans-easy{border-color:#3d5a44}
+  .ans-close{border-color:#5a3d3d}
+  .tastewrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:760px){.tastewrap{grid-template-columns:1fr}}
+  .tastecard{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:14px;cursor:pointer;text-align:left}
+  .tastecard:hover,.tastecard:focus-visible{border-color:#9aa4ad;outline:none}
+  .tastelabel{font-family:var(--mono);font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:10px}
+  .tastechips{display:flex;flex-wrap:wrap;gap:6px}
+  .tastechips span{width:34px;height:26px;border-radius:5px;border:1px solid rgba(255,255,255,.08)}
+  .calres{font-family:var(--mono);font-size:12.5px;line-height:1.9;color:var(--dim)}
+  .calres b{color:var(--text);font-weight:500}
+  /* Task 10 phase tracker: glyph shape (○ pending / ◐ active / ● done) + underline +
+     weight carry the state — no hue-only signal, same discipline as .warnbanner. */
+  .phase-pending{color:var(--faint)}
+  .phase-active{color:var(--text);font-weight:600;text-decoration:underline}
+  .phase-done{color:var(--text)}
+  /* warning banner: glyph + wording + a heavy left rule carry it. No hue-only signal —
+     the theme is swappable and red/amber collapse for red-green CVD anyway. */
+  .warnbanner{margin-top:16px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--text);
+              border-radius:8px;background:var(--panel2);font-family:var(--mono);font-size:12px;line-height:1.8;color:var(--dim)}
+  .warnbanner b{color:var(--text);font-weight:600}
+
+  /* export + self-test: PASS/FAIL is always the printed word, never color alone —
+     fail rows get an underline on the word too, echoing .scoretbl td.low above. */
+  .selftest{margin-top:16px;font-family:var(--mono);font-size:12px;display:flex;flex-direction:column}
+  .selftest .row{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .selftest .row:last-of-type{border-bottom:0}
+  .selftest .status{font-weight:700;letter-spacing:1px;min-width:38px}
+  .selftest .row.fail .status{text-decoration:underline dotted}
+  .selftest .name{color:var(--text)}
+  .selftest .detail{color:var(--faint);flex-basis:100%}
+  .selftest .summary{margin-top:8px;font-weight:600;color:var(--text)}
+  .copy-status.fail{text-decoration:underline dotted;color:var(--text)}
+  .copybtn.fail{text-decoration:underline dotted}
+</style>
+</head>
+<body id="artifacts-component-root-html">
+<div class="wrap">
+
+<header>
+  <h1>colorhash <span class="dim">/ palette lab v7</span></h1>
+  <p>Deterministic string→color, packed to stay tellable-apart against every kind of
+     color vision — protected for everyone until you judge the real palette pair-by-pair
+     below (0b): you veto its weakest boundaries until every distinction is one you'd
+     trust at a glance, then pick the cooler look in taste duels (0c). There are no
+     knobs to hand-set — how many colors, how distinct, how colorful are all read off
+     what the quiz learns about you.
+     The page chrome is grayscale on purpose: every hue below was placed by the algorithm.</p>
+  <div class="pipeline">fnv1a(string) → mod N → cell → {light · dark · bg · led}</div>
+</header>
+
+<!-- 0b JUDGE -->
+<section>
+  <div class="eyebrow"><span>0b · Teach it your eyes</span><span class="hint">no thresholds, no squinting — you judge the real palette, pair by pair</span></div>
+  <div class="panel">
+    <p class="calintro">Threshold tests measure what you can <i>technically</i> see; this trains on what
+      you'd <b>trust at a glance</b>. Each round renders the current palette's weakest boundary into a
+      real 4×3 macropad grid — the two keys under test are marked, everything around them is filled in
+      <b>reading order</b>, wrapping row to row exactly like tmux windows across sessions — modelled at the
+      pad's own measured occupied-key brightness (no invented display distortion: fix round 1 removed the
+      randomly mis-calibrated fake-display path after tracing it back to the exact "LEDs randomly go very
+      dark" bug this whole rebuild exists to fix), and asks one question: <b>these two — same colour,
+      or different?</b> That's a perceptual report, not a judgment call — the likelihood behind it assumes
+      a straight same/different answer with a 50% guess rate, not "would you rely on this."
+      Every answer refits a per-axis severity plus a personal <b>reliability threshold</b>, repacks the
+      palette, and serves the next weakest pair — the "xyzzy vs mirepoix, again and again" loop, until the
+      frontier holds.</p>
+    <p class="hint">Starting guess only — the quiz measures this and will correct you.
+      Pick whatever you'd say about your own colour vision; if the trials disagree,
+      they win.</p>
+    <div class="calbtns">
+      <span class="calprog">start from a prior:</span>
+      <div class="seg" id="prior-buttons">
+        <button data-p="none">none</button>
+        <button data-p="protan">protan</button>
+        <button data-p="deutan">deutan</button>
+        <button data-p="tritan">tritan</button>
+      </div>
+      <span class="calprog">or restore:</span>
+      <input class="calcode" id="cal-restore" placeholder="paste a calibration code (CH1 or CH2)">
+    </div>
+    <div id="sev-readout" class="hint"></div>
+    <div id="duel-area" class="hidden">
+      <div class="calbtns">
+        <label class="calscale">Hold your macropad up to the screen and drag until the on-screen keys
+          match the real ones.
+          <input type="range" id="key-scale" min="0.5" max="2" step="0.01" value="1">
+          <output id="o-key-scale">100%</output>
+        </label>
+      </div>
+      <div class="keygrid" id="duel-pair"></div>
+      <p class="calprog"><b>These two: same colour, or different?</b></p>
+      <div class="calprog" id="duel-ctx"></div>
+      <div class="calbtns">
+        <button class="copybtn ans-close" id="ans-close" style="margin:0">Same colour</button>
+        <button class="copybtn ans-easy" id="ans-easy" style="margin:0">Different</button>
+        <button class="copybtn hidden" id="ans-skip" style="margin:0">Skip</button>
+        <button class="copybtn hidden" id="ans-undo" style="margin:0" disabled title="nothing to undo yet">↶ Undo last answer</button>
+      </div>
+      <div class="calres" id="fit-readout" style="margin-top:14px"></div>
+      <div class="calbtns">
+        <button class="copybtn" id="quiz-restart" style="margin:0">Restart quiz</button>
+        <span class="calprog">code (save it):</span>
+        <input class="calcode" id="cal-codeout" readonly onclick="this.select()">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 0c TASTE -->
+<section>
+  <div class="eyebrow"><span>0c · Taste</span><span class="hint">a survey of one — the personalized version of what Petroff crowd-sourced</span></div>
+  <div class="panel">
+    <p class="calintro">Distinctness is a constraint; coolness is a preference. Twelve duels across three axes —
+      hue anchor, colorfulness, and light-theme lightness floor — each duel packs both candidates at your
+      adopted N and varies exactly one axis at a time, shown both as a key grid and as a status-bar preview.
+      Click the one you'd rather live in. Pinning a hue anchor costs real separation; once your choice
+      settles, that cost is shown, not hidden — and the winner becomes your working palette below.</p>
+    <div id="taste-area" class="hidden">
+      <div class="tastewrap" id="taste-cards"></div>
+      <div class="calbtns">
+        <span class="calprog" id="taste-status">queued — this activates once the discrimination phase above finishes</span>
+      </div>
+    </div>
+    <div id="taste-locked"><span class="calprog">unlocks once a prior is picked or a calibration code is restored above</span></div>
+  </div>
+</section>
+
+<!-- vision switcher -->
+<div class="visionbar"><div class="wrap" style="padding:0"><div class="row">
+  <span class="lbl">View as</span>
+  <div class="seg" id="vision">
+    <button data-v="normal" class="on">Normal</button>
+    <button data-v="protan">Protan</button>
+    <button data-v="deutan">Deutan</button>
+    <button data-v="tritan">Tritan</button>
+  </div>
+  <span class="note">Re-renders every swatch through Machado (2009) simulation. Labels always show the true stored color.</span>
+</div></div></div>
+
+<!-- 01 COLORS -->
+<section>
+  <div class="eyebrow"><span id="sec1-title">01 · Your palette</span><span class="hint" id="sec1-hint"></span></div>
+  <div class="panel">
+    <div id="colorview"></div>
+    <table class="scoretbl"><thead><tr>
+      <th>min pairwise ΔEok ×100</th><th>normal</th><th>protan</th><th>deutan</th><th>tritan</th><th id="th-you" class="hidden">you</th>
+    </tr></thead><tbody><tr id="scores"></tr></tbody></table>
+    <div class="scorenote">Table above: <b>identity colors only</b> — the swatch itself, not any rendered surface (led/light-fg/dark-fg). Its tritan column uses Machado's own disclaimed matrix; real tritan safety (below, and in the handoff) uses Brettel 1997 instead.</div>
+    <div class="worst" id="worst"></div>
+    <div class="worst" id="surfworst"></div>
+    <div class="latmeta" id="odds" style="margin-top:12px;margin-bottom:0"></div>
+    <div class="warnbanner hidden" id="cap-warn"></div>
+  </div>
+</section>
+
+<!-- 02 PRIOR ART -->
+<section>
+  <div class="eyebrow"><span>02 · Prior art</span><span class="hint">identical metric everywhere — bigger min ΔE = safer</span></div>
+  <div class="panel prior" id="prior"></div>
+</section>
+
+<!-- 03 PLAYGROUND -->
+<section>
+  <div class="eyebrow"><span>03 · Playground</span><span class="hint">edit the strings — comma or newline separated</span></div>
+  <div class="panel pg">
+    <textarea id="strings">mirepoix, xyzzy, waybar, tmux, hyprland, macropad, dotfiles, nvim, scratch, salt-system</textarea>
+    <div class="stages">
+      <div class="stage light"><h4>Light mode · fg text + bg chip</h4><div class="items" id="st-light"></div></div>
+      <div class="stage dark"><h4>Dark mode · fg text + bg chip</h4><div class="items" id="st-dark"></div></div>
+      <div class="stage led"><h4 style="color:#555">Macropad LEDs · identity chroma preserved</h4><div class="ledstrip" id="st-led"></div></div>
+    </div>
+    <div class="pgnote" id="pgnote"></div>
+  </div>
+</section>
+
+<!-- 04 HANDOFF -->
+<section>
+  <div class="eyebrow"><span>04 · Handoff</span><span class="hint">regenerated on every tweak — paste to your implementer Claude</span></div>
+  <div class="panel">
+    <button class="copybtn" id="copy">Copy spec + reference implementation</button>
+    <pre id="handoff"></pre>
+  </div>
+</section>
+
+<!-- 05 EXPORT -->
+<section>
+  <div class="eyebrow"><span>05 · Export</span><span class="hint">palette.json — the contract artifact every downstream consumer reads</span></div>
+  <div class="panel">
+    <div class="calbtns">
+      <button class="copybtn" id="export-download">Download palette.json</button>
+      <button class="copybtn" id="export-copy">Copy palette.json</button>
+      <span class="calprog copy-status" id="export-copy-status"></span>
+    </div>
+    <div class="selftest" id="selftest"></div>
+  </div>
+</section>
+
+<footer class="wrap" style="padding:0">
+  CVD simulation: Machado, Oliveira &amp; Fernandes (2009), full severity table 0.0–1.0 · distances in OKLab ·
+  palette: greedy maximin over a free (L,&thinsp;hue) grid + 2 refinement passes, protected for every kind of color vision until a prior is picked below, then packed for that one calibrated observer ·
+  capacity (N) is a ZEST-estimated readout, never hand-set; taste is bracket/bisection duels across hue-anchor, colorfulness and light-floor axes (a survey of one, after Petroff 2021) · fully deterministic — nothing on this page uses randomness.
+</footer>
+
+</div>
+
+<script>
+/*CORE-START*/
+"use strict";
+const s2l = v => v <= 0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4);
+const l2s = v => v <= 0.0031308 ? 12.92*v : 1.055*Math.pow(v, 1/2.4) - 0.055;
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+function linToOklab(r,g,b){
+  const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b);
+  const m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b);
+  const s = Math.cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b);
+  return [
+    0.2104542553*l + 0.7936177850*m - 0.0040720468*s,
+    1.9779984951*l - 2.4285922050*m + 0.4505937099*s,
+    0.0259040371*l + 0.7827717662*m - 0.8086757660*s
+  ];
+}
+function oklabToLin(L,a,b){
+  const l = (L + 0.3963377774*a + 0.2158037573*b)**3;
+  const m = (L - 0.1055613458*a - 0.0638541728*b)**3;
+  const s = (L - 0.0894841775*a - 1.2914855480*b)**3;
+  return [
+    4.0767416621*l - 3.3077115913*m + 0.2309699292*s,
+   -1.2684380046*l + 2.6097574011*m - 0.3413193965*s,
+   -0.0041960863*l - 0.7034186147*m + 1.7076147010*s
+  ];
+}
+const lchToLab = (L,C,h) => [L, C*Math.cos(h*Math.PI/180), C*Math.sin(h*Math.PI/180)];
+const labToLch = lab => {
+  let h = Math.atan2(lab[2], lab[1]) * 180/Math.PI; if(h < 0) h += 360;
+  return { L: lab[0], C: Math.hypot(lab[1], lab[2]), h };
+};
+const inGamut = rgb => rgb.every(v => v >= -1e-4 && v <= 1+1e-4);
+const srgbEncode = v => l2s(clamp01(v));
+const linToHex = lin => "#" + lin.map(v => Math.round(srgbEncode(v)*255).toString(16).padStart(2,"0")).join("");
+function maxChroma(L,h){
+  let lo=0, hi=0.42;
+  for(let i=0;i<24;i++){ const mid=(lo+hi)/2; inGamut(oklabToLin(...lchToLab(L,mid,h))) ? lo=mid : hi=mid; }
+  return lo;
+}
+function lchToHex(L,C,h){
+  const c = Math.min(C, maxChroma(L,h));
+  return linToHex(oklabToLin(...lchToLab(L,c,h)));
+}
+function hexToLin(hex){
+  const n = parseInt(hex.slice(1),16);
+  return [s2l(((n>>16)&255)/255), s2l(((n>>8)&255)/255), s2l((n&255)/255)];
+}
+const CVD = {
+  protan: [ 0.152286, 1.052583,-0.204868,  0.114503, 0.786281, 0.099216, -0.003882,-0.048116, 1.051998],
+  deutan: [ 0.367322, 0.860646,-0.227968,  0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],
+  tritan: [ 1.255528,-0.076749,-0.178779, -0.078411, 0.930809, 0.147602,  0.004733, 0.691367, 0.303900]
+};
+function simulate(lin, type){
+  if(type === "normal") return lin;
+  const M = CVD[type], [r,g,b] = lin;
+  return [ M[0]*r+M[1]*g+M[2]*b, M[3]*r+M[4]*g+M[5]*b, M[6]*r+M[7]*g+M[8]*b ].map(clamp01);
+}
+const MACHADO = {
+protan: [
+  [1,0,-0,0,1,0,-0,-0,1],
+  [0.856167,0.182038,-0.038205,0.029342,0.955115,0.015544,-0.00288,-0.001563,1.00444],
+  [0.734766,0.334872,-0.069637,0.05184,0.919198,0.028963,-0.004928,-0.004209,1.00914],
+  [0.630323,0.465641,-0.095964,0.069181,0.890046,0.040773,-0.006308,-0.007724,1.01403],
+  [0.539009,0.579343,-0.118352,0.082546,0.866121,0.051332,-0.007136,-0.011959,1.0191],
+  [0.458064,0.679578,-0.137642,0.092785,0.846313,0.060902,-0.007494,-0.016807,1.0243],
+  [0.38545,0.769005,-0.154455,0.100526,0.829802,0.069673,-0.007442,-0.02219,1.02963],
+  [0.319627,0.849633,-0.169261,0.106241,0.815969,0.07779,-0.007025,-0.028051,1.03508],
+  [0.259411,0.923008,-0.18242,0.110296,0.80434,0.085364,-0.006276,-0.034346,1.04062],
+  [0.203876,0.990338,-0.194214,0.112975,0.794542,0.092483,-0.005222,-0.041043,1.04627],
+  [0.152286,1.05258,-0.204868,0.114503,0.786281,0.099216,-0.003882,-0.048116,1.052]
+],
+deutan: [
+  [1,0,-0,0,1,0,-0,-0,1],
+  [0.866435,0.177704,-0.044139,0.049567,0.939063,0.01137,-0.003453,0.007233,0.99622],
+  [0.760729,0.319078,-0.079807,0.090568,0.889315,0.020117,-0.006027,0.013325,0.992702],
+  [0.675425,0.43385,-0.109275,0.125303,0.847755,0.026942,-0.00795,0.018572,0.989378],
+  [0.605511,0.52856,-0.134071,0.155318,0.812366,0.032316,-0.009376,0.023176,0.9862],
+  [0.547494,0.607765,-0.155259,0.181692,0.781742,0.036566,-0.01041,0.027275,0.983136],
+  [0.498864,0.674741,-0.173604,0.205199,0.754872,0.039929,-0.011131,0.030969,0.980162],
+  [0.457771,0.731899,-0.18967,0.226409,0.731012,0.042579,-0.011595,0.034333,0.977261],
+  [0.422823,0.781057,-0.203881,0.245752,0.709602,0.044646,-0.011843,0.037423,0.974421],
+  [0.392952,0.82361,-0.216562,0.263559,0.69021,0.046232,-0.01191,0.040281,0.97163],
+  [0.367322,0.860646,-0.227968,0.280085,0.672501,0.047413,-0.01182,0.04294,0.968881]
+],
+tritan: [
+  [1,0,-0,0,1,0,-0,-0,1],
+  [0.92667,0.092514,-0.019184,0.021191,0.964503,0.014306,0.008437,0.054813,0.93675],
+  [0.89572,0.13333,-0.02905,0.029997,0.9454,0.024603,0.013027,0.104707,0.882266],
+  [0.905871,0.127791,-0.033662,0.026856,0.941251,0.031893,0.01341,0.148296,0.838294],
+  [0.948035,0.08949,-0.037526,0.014364,0.946792,0.038844,0.010853,0.193991,0.795156],
+  [1.01728,0.027029,-0.044306,-0.006113,0.958479,0.047634,0.006379,0.248708,0.744913],
+  [1.105,-0.046633,-0.058363,-0.032137,0.971635,0.060503,0.001336,0.317922,0.680742],
+  [1.19321,-0.109812,-0.083402,-0.058496,0.97941,0.079086,-0.002346,0.403492,0.598854],
+  [1.25773,-0.139648,-0.118081,-0.078003,0.975409,0.102594,-0.003316,0.501214,0.502102],
+  [1.27886,-0.125333,-0.153531,-0.084748,0.957674,0.127074,-0.000989,0.601151,0.399838],
+  [1.25553,-0.076749,-0.178779,-0.078411,0.930809,0.147602,0.004733,0.691367,0.3039]
+],
+};
+function machadoMat(type, s){
+  const T = MACHADO[type], x = Math.min(1, Math.max(0, s))*10;
+  const i = Math.min(9, Math.floor(x)), f = x - i, A = T[i], B = T[i+1], M = new Array(9);
+  for(let k=0;k<9;k++) M[k] = A[k]*(1-f) + B[k]*f;
+  return M;
+}
+const applyMat = (M, lin) => {
+  const [r,g,b] = lin;
+  return [M[0]*r+M[1]*g+M[2]*b, M[3]*r+M[4]*g+M[5]*b, M[6]*r+M[7]*g+M[8]*b].map(clamp01);
+};
+const VISIONS = ["normal","protan","deutan","tritan"];
+function labsAllVisions(lin){
+  const out = {};
+  for(const v of VISIONS) out[v] = linToOklab(...simulate(lin, v));
+  return out;
+}
+const dist = (A,B) => Math.hypot(A[0]-B[0], A[1]-B[1], A[2]-B[2]);
+const HUE_STEP = 6, HUES = []; for(let h=0;h<360;h+=HUE_STEP) HUES.push(h);
+const LGRID = []; for(let L=0.42; L<=0.881; L+=0.046) LGRID.push(+L.toFixed(3));
+const PAL_VISIONS = VISIONS; // palette mode protects everything, always
+
+/* ---------- WCAG 2.1 relative luminance + contrast ratio ---------- */
+function relLum(hex){
+  const lin = hexToLin(hex);
+  return 0.2126*lin[0] + 0.7152*lin[1] + 0.0722*lin[2];
+}
+function contrastRatio(a, b){
+  const [hi, lo] = [relLum(a), relLum(b)].sort((x,y) => y - x);
+  return (hi + 0.05)/(lo + 0.05);
+}
+function bgTextFor(bgHex){
+  const black = contrastRatio(bgHex, '#000000'), white = contrastRatio(bgHex, '#ffffff');
+  return black >= white ? { text: '#000000', ratio: black } : { text: '#ffffff', ratio: white };
+}
+
+/* ---------- the four rendered surfaces ----------
+   An identity color is never shown raw: it is rendered as a bg chip, as light-theme
+   text, as dark-theme text, and as an LED. Scoring only the identity color is what
+   let v2 ship a palette measuring 0.097 on identity and 0.019 on a rendered surface.
+   BANDS are the starting lightness bands for the fg/led surfaces; they are a
+   convenience, NOT the guarantee — static bands cannot hold 3:1 at high chroma
+   (measured 2.74:1 at chroma 0.26). The guarantee is the theme-ground floor below,
+   enforced by rejecting candidates instead of by trusting the band endpoints. */
+/* The light band's lower bound is a TASTE parameter, not a constant (spec §4.8).
+   v6's 0.44 is not arbitrary and not contrast-driven -- light-fg at L 0.20 still
+   clears 16:1 on the Latte ground, five times the requirement. It is THEME-ANCHORED:
+   0.44 matches Catppuccin Latte's own text lightness (0.4355) to 0.0045, exactly as
+   the dark band's 0.90 ceiling matches Nord's foreground (0.8993) to 0.0007. Both
+   encode "coloured names carry the same visual weight as ordinary text."
+   0.30 is the measured knee: 0.44 -> 0.30 gains 8.5% worst-pair distance, outside
+   the packer's +-3.5% seed noise; going further to 0.20 adds 0.6pp, inside it. */
+const LIGHT_FLOOR_RANGE = [0.30, 0.44];
+const DEFAULT_LIGHT_FLOOR = 0.30;
+/* The LED ceiling is 0.80, not 0.95, and the number is HARDWARE-DERIVED (pad
+   eyeball 2026-08-23). At 0.95 a light cell (Petroff #ffa90e -> led #ffbc63)
+   lands where the sRGB gamut cannot carry its chroma; the lchToLin clamp
+   bleaches it, then the pad's duty-cycle rendering (encoded byte = duty,
+   documented at OCCUPIED_SCALE below) desaturates it AGAIN -- on the strip it
+   read as white, indistinguishable from "no identity". Candidate ceilings
+   0.95/0.85/0.80 were A/B'd on the physical strip; 0.80 was the first at
+   which every wash-prone cell (orange, tan, cyan, blue) read as its own hue.
+   Keymaker's test goldens pin the emitted hexes, so this number cannot drift
+   silently there; check_palette.py carries its own copy that must match. */
+const bandsFor = lightFloor => ({
+  light: [lightFloor, 0.62], dark: [0.60, 0.90], led: [0.32, 0.80]
+});
+const BANDS = bandsFor(DEFAULT_LIGHT_FLOOR);
+/* ---------- the physical pad (spec §10) ----------
+   Five defects fixed together, all in the LED path:
+   1. v7 quantised to 5 bits in LINEAR light, zeroing any channel below sRGB 0x36.
+      27% of candidates lost two or more channels; 7% rendered exactly #000000.
+   2. The band floor let cells land darker than their own swatch.
+   3. Chroma was overwritten with a flat 0.40, collapsing #3c6ad4 to #023eff.
+   4. Device quantisation belongs in the candidate FILTER, not in the threshold.
+   5. The pad's occupied state was never scored, though eleven of twelve keys use it.
+
+   The app writes the gamma-ENCODED byte straight to the pixel and neopixel scales
+   it by BRIGHTNESS -- so the stored byte IS the duty cycle. That is wrong physics
+   and it desaturates (emitted ratios follow encoded values), but it is the app's
+   behaviour, so the model reproduces it rather than assuming correct optics.
+   Do NOT "fix" this by decoding: a cell at the measured comfort floor decodes to
+   PWM 0, i.e. off. */
+const OCCUPIED_SCALE = 0.55;        // keymaker shared/km_palette.py
+const LED_L_FLOOR = 0.218;          // measured on the pad 2026-08-21 via led-ramp:
+                                    // Chris's COMFORT floor (PWM 4), not a detection
+                                    // threshold -- he could perceive PWM 1. Do not
+                                    // lower it toward what is technically visible.
+const PAD_OBSTACLES = ["#FF5555",   // theme bell/urgent red
+  "#E69F00","#56B4E9","#009E73","#F0E442","#0072B2","#D55E00"];  // km_palette INDEX_BINS
+
+function padOccupiedLin(lin){
+  // Fix round 1 (Finding 0b): scale the ENCODED byte -- that is still the physical
+  // behaviour documented above -- but DECODE before returning. Every other surface
+  // value in this file (surfaceColors, ledLin, candidateSurfaceLabs, ...) is linear;
+  // a lone encoded-returning function here is the same units-collision class that
+  // cost Task 6 a fix round (the T-vs-S sensitivity mixup). This is not "fixing" the physics by
+  // decoding before scaling (that would round a comfort-floor cell's byte to PWM 0,
+  // exactly the bug the comment above warns about) -- the scale still lands on the
+  // encoded byte; only the return type changed.
+  return lin.map(c => s2l(Math.floor(Math.round(255*srgbEncode(c))*OCCUPIED_SCALE)/255));
+}
+function ledLitEnough(surfLed){
+  // The floor is a property of the PALETTE colour, before the occupied scale.
+  return linToOklab(...surfLed)[0] >= LED_L_FLOOR;
+}
+/* ---------- per-surface, per-axis thresholds (spec §4.1-4.4) ----------
+   v7 scored an isotropic Euclidean OKLab distance against one scalar. Published
+   2-degree noticeable differences (Stone) convert to 4.51 / 1.84 / 1.48 in these
+   units on L / a / b: a pure-lightness pair needs ~2.5-3x more OKLab distance
+   than a pure-chroma pair to be equally detectable. An isotropic bar therefore
+   over-protects chroma and under-protects lightness on EVERY surface at once.
+
+   BOTH chroma axes are genuinely bands, not the point values above: the
+   OKLab-to-CIELAB scaling is hue-dependent, and tb alone spans 0.9-1.9 across
+   the gamut. Per spec 4.3 v8 collapses each band to its conservative (larger)
+   end -- 1.90 for a and b alike, which is why neither matches its Stone point
+   value. A fixed constant stays portable to the Python port and cannot certify
+   a pair the true metric would reject. Hue-local Jacobian is a v9 idea. */
+const BASE_ND = [4.51, 1.90, 1.90];        // L, a, b — conservative band ends
+const STONE_KC = { L: 0.1465, a: 0.2884, b: 0.5419 };   // Stone ND(50,s) = C + K/s
+const ND_REF_DEG = 2.0;
+const SUBTENSE = { id: 2.0, light: 0.4, dark: 0.4, led: 2.06 };
+const LED_L_WEIGHT = 0.60;   // band 0.55-0.65; abutting emissive amplifies lightness ~1.8x
+
+function sizeInflation(deg){
+  // (C + K/deg) / (C + K/ref), with r = K/C. Diverges as deg falls, which is why
+  // 0.4-degree status-bar glyphs carry a large inflation and 2-degree chips do not.
+  const f = r => (1 + r/deg) / (1 + r/ND_REF_DEG);
+  return [f(STONE_KC.L), f(STONE_KC.a), f(STONE_KC.b)];
+}
+function axisThresholds(surface){
+  const inf = sizeInflation(SUBTENSE[surface]);
+  const base = surface === "led" ? [BASE_ND[0]*LED_L_WEIGHT, BASE_ND[1], BASE_ND[2]] : BASE_ND;
+  return [base[0]*inf[0], base[1]*inf[1], base[2]*inf[2]];
+}
+const GROUNDS = { dark: "#2e3440", light: "#eff1f5" };  // nord / catppuccin-latte: the floors the 7-bin system already carries
+const MIN_GROUND_CONTRAST = 3.0;
+const SURFACES = ["id", "light", "dark", "led"];
+const AXIS_T = Object.fromEntries(SURFACES.map(s => [s, axisThresholds(s)]));
+// Severity grids: coarse for interactive repacks, full sweep for final reported scores.
+const INTERACTIVE_SEVS = [0.3, 0.55, 0.8, 1.0];
+const FINAL_SEVS = Array.from({length:10}, (_,i) => +((i+1)/10).toFixed(1));
+
+const bandL = (band, t) => band[0] + t*(band[1] - band[0]);
+function lchToLin(L,C,h){                       // same gamut clamp lchToHex takes, kept linear
+  const c = Math.min(C, maxChroma(L,h));
+  return oklabToLin(...lchToLab(L,c,h)).map(clamp01);
+}
+function surfaceColors(cell, bands = BANDS){
+  // v6's variant formulas, re-parameterized by BANDS. Lattice cells carry raw (a,b);
+  // palette/personal cells carry (L,C,h). One source of truth: variantsFor renders
+  // these same numbers, so display and objective cannot drift apart.
+  const hasAB = cell.a !== undefined && cell.b !== undefined;
+  const { L, C:c, h } = hasAB ? labToLch([cell.L, cell.a, cell.b]) : cell;
+  const t = clamp01((L - 0.42)/0.46);
+  return {
+    id:    hasAB ? oklabToLin(cell.L, cell.a, cell.b).map(clamp01) : lchToLin(L, c, h),
+    light: lchToLin(bandL(bands.light, t), Math.max(c, 0.07), h),
+    dark:  lchToLin(bandL(bands.dark,  t), Math.max(c, 0.07), h),
+    led:   lchToLin(bandL(bands.led,   t), c, h)   // identity chroma preserved (was a flat 0.40)
+  };
+}
+function groundSafe(surf){
+  // The real guarantee: colored text must clear 3:1 against the theme backgrounds
+  // it will actually sit on. Without this a red identity-L-0.42 cell lands at 2.88:1 on nord.
+  return contrastRatio(linToHex(surf.dark), GROUNDS.dark) >= MIN_GROUND_CONTRAST
+      && contrastRatio(linToHex(surf.light), GROUNDS.light) >= MIN_GROUND_CONTRAST;
+}
+/* ---------- colour-temperature projection (spec §4.4, D9) ----------
+   This entry replaces v8-rev5's lightness floor. A warm white-point shift
+   compresses the blue-yellow axis, which is exactly where a deutan's usable
+   chroma separation concentrates once red-green is gone -- so it is the one
+   measured threat to this palette that the CVD sweep does not already cover.
+   Measured: forcing lightness spacing DEGRADED the 4000K worst pair by 17.6%,
+   while adding this projection improved it by 46%. Model the threat; do not
+   proxy it.
+
+   Tanner Helland's blackbody approximation, the same curve nightlight filters
+   use. Applied to LINEAR light: a temperature shift scales emitted light, and
+   the maximin constraint only needs a monotone per-channel map, so the
+   encoded-vs-linear choice is second order here. */
+const NIGHTLIGHT_K = 4000;
+function warmWhitePoint(kelvin){
+  const t = kelvin/100;
+  const r = t <= 66 ? 255 : 329.698727446*Math.pow(t-60, -0.1332047592);
+  const g = t <= 66 ? 99.4708025861*Math.log(t) - 161.1195681661
+                    : 288.1221695283*Math.pow(t-60, -0.0755148492);
+  const b = t >= 66 ? 255 : (t <= 19 ? 0 : 138.5177312231*Math.log(t-10) - 305.0447927307);
+  const m = [r,g,b].map(v => clamp01(v/255));
+  return lin => [clamp01(lin[0]*m[0]), clamp01(lin[1]*m[1]), clamp01(lin[2]*m[2])];
+}
+function projections(sevs){
+  // normal, then Machado protan/deutan at each severity, then Brettel-1997 tritan at each.
+  // Outputs are clamped: a projection can leave sRGB (measured -0.10..1.27 over the
+  // candidate domain) and a real display clips rather than showing what it cannot.
+  const out = [lin => lin];
+  for(const s of sevs){
+    const Mp = machadoMat("protan", s), Md = machadoMat("deutan", s);
+    out.push(lin => applyMat(Mp, lin), lin => applyMat(Md, lin));
+  }
+  for(const s of sevs) out.push(lin => brettelTritanAt(lin, s).map(clamp01));
+  out.push(warmWhitePoint(NIGHTLIGHT_K));
+  return out;
+}
+function personalProjections(fit){
+  // Personal mode protects THE CALIBRATED OBSERVER, not everyone: one projection per
+  // axis at that observer's fitted severity. Swapping in projections() here would
+  // silently turn personal mode into protect-everyone and change what its honest
+  // capacity number means.
+  const Mp = machadoMat("protan", fit.protan), Md = machadoMat("deutan", fit.deutan);
+  return [lin => lin, lin => applyMat(Mp, lin), lin => applyMat(Md, lin),
+          lin => brettelTritanAt(lin, fit.tritan).map(clamp01),
+          warmWhitePoint(NIGHTLIGHT_K)];
+}
+function candidateSurfaceLabs(cell, projs, surf){
+  // Flat [L,a,b, L,a,b, …] over surfaces × projections, in a fixed order so two
+  // candidates' arrays line up index-for-index. Flat + typed keeps pairDist hot.
+  // (surf is an optional already-computed surfaceColors, to save a second pass.)
+  surf = surf || surfaceColors(cell);
+  const out = new Float64Array(SURFACES.length*projs.length*3);
+  let k = 0;
+  for(const s of SURFACES) for(const p of projs){
+    const lab = linToOklab(...p(surf[s]));
+    out[k++] = lab[0]; out[k++] = lab[1]; out[k++] = lab[2];
+  }
+  return out;
+}
+function pairDist(a, b, nProj){
+  // min over {surfaces} x {projections}: a palette is only as safe as its worst
+  // rendered surface under its worst projection. Result is in THRESHOLD UNITS --
+  // 1.0 is one reference-observer JND -- not raw OKLab distance.
+  //
+  // The two arrays are compared index-for-index, so they must come from the SAME
+  // projection set. A mismatch would read past the end of the shorter one, yield
+  // NaN, and return a plausible min over a misaligned prefix. Fail loudly.
+  if(a.length !== b.length)
+    throw new Error(`projection-set mismatch: ${a.length} vs ${b.length}`);
+  if(!nProj || a.length % (nProj*3) !== 0 || a.length > SURFACES.length*nProj*3)
+    throw new Error(`nProj ${nProj} does not describe an array of length ${a.length}`);
+  let best = Infinity;
+  for(let i=0;i<a.length;i+=3){
+    const t = AXIS_T[SURFACES[(i/3/nProj)|0]];
+    const dL = (a[i]-b[i])*100/t[0], da = (a[i+1]-b[i+1])*100/t[1], db = (a[i+2]-b[i+2])*100/t[2];
+    const d2 = dL*dL + da*da + db*db;
+    if(d2 < best) best = d2;     // NaN fails this compare, so NaN never becomes the min
+  }
+  return Math.sqrt(best);
+}
+function surfacePairs(cells, surface, nProj, k){
+  // Task 9: rev 1's bug was drawing a trial's pair from pairDist's 4-surface min and
+  // then rendering it on WHATEVER surface the trial happened to show -- so the
+  // observer judged, on an easy surface, a pair chosen for being hard on a different
+  // one (measured: S 0.83 vs a true 1.60, adopted N 23.6 vs a true 15). This restricts
+  // the ranking to the ONE surface actually shown, by slicing the flat candidateSurfaceLabs
+  // array (surface-major, then projection -- surface s starts at (s*nProj)*3) at that
+  // surface's own offset and taking the min over only that surface's projections, in
+  // the same threshold-unit units pairDist uses. Never call pairDist here: pairDist's
+  // min ranges over every surface, which is exactly the cross-surface leak this exists
+  // to close.
+  const si = SURFACES.indexOf(surface);
+  if(si < 0) throw new Error(`unknown surface ${surface}`);
+  const t = AXIS_T[surface];
+  const off = si*nProj*3;
+  const out = [];
+  for(let i=0;i<cells.length;i++) for(let j=i+1;j<cells.length;j++){
+    const a = cells[i].surfaces, b = cells[j].surfaces;
+    let best = Infinity;
+    for(let p=0;p<nProj;p++){
+      const k3 = off + p*3;
+      const dL = (a[k3]-b[k3])*100/t[0], da = (a[k3+1]-b[k3+1])*100/t[1], db = (a[k3+2]-b[k3+2])*100/t[2];
+      const d2 = dL*dL + da*da + db*db;
+      if(d2 < best) best = d2;
+    }
+    out.push({ i, j, d: Math.sqrt(best) });
+  }
+  out.sort((a,b) => a.d - b.d);
+  return out.slice(0, k);
+}
+function pairDistIdentity(a, b, visions){
+  // Preserved v6 identity-only distance. One caller legitimately still needs it:
+  // youScoreHexes, which scores prior-art palettes -- bare hex lists with no rendered
+  // surfaces to speak of. (The old probePair duel loop was its other caller and is gone.)
+  // Everything that PACKS a palette uses pairDist, in threshold units; this is raw dEok,
+  // and the two must never be divided by one another.
+  let d = Infinity;
+  for(const v of visions) d = Math.min(d, dist(a.labs[v], b.labs[v]));
+  return d;
+}
+function nearObstacle(cell, projs){
+  const mine = candidateSurfaceLabs(cell, projs);
+  for(const hex of PAD_OBSTACLES){
+    const o = labToLch(linToOklab(...hexToLin(hex)));
+    if(pairDist(mine, candidateSurfaceLabs(o, projs), projs.length) < 1.0) return true;
+  }
+  return false;
+}
+function buildCandidates(chroma, projs, labsFor, bands = BANDS){
+  const out = [];
+  for(const L of LGRID) for(const h of HUES){
+    const c = Math.min(chroma, maxChroma(L,h));
+    if(c < 0.03) continue;                 // skip effectively-gray cells
+    const cell = { L, C:c, h };
+    const surf = surfaceColors(cell, bands);
+    if(!groundSafe(surf)) continue;        // theme-ground floor
+    if(!ledLitEnough(surf.led)) continue;                 // "off" is a fixed obstacle
+    if(nearObstacle(cell, projs)) continue;               // never collide with a status signal
+    out.push({ L, C:c, h, b: c*Math.sin(h*Math.PI/180), hex: linToHex(surf.id),
+               labs: labsFor(surf.id), surfaces: candidateSurfaceLabs(cell, projs, surf) });
+  }
+  return out;
+}
+const buildPaletteCandidates = chroma => buildCandidates(chroma, projections(INTERACTIVE_SEVS), labsAllVisions);
+function nProjFromShape(surfacesLength){
+  // Every candidate in one cand[] carries surfaces from the SAME projection set
+  // (buildCandidates built them all from one projs list), so nProj is recoverable
+  // from the flat array's length alone. One helper, used wherever a caller has
+  // cells/candidates but not the projs list that built them (maximinPack, frontierPairs)
+  // — a one-liner copy-pasted at two sites is how they'd drift.
+  return surfacesLength / (SURFACES.length*3);
+}
+function distMatrix(cand, nProj){
+  // One pass, reused across every restart, refinement pass and n. Without it the
+  // swap pass cannot afford to scan the whole candidate set, and v7's strided
+  // subsample is how a "maximin" silently searched a third of the space.
+  const m = cand.length, D = new Float32Array(m*m);
+  for(let i=0;i<m;i++) for(let j=i+1;j<m;j++){
+    const d = pairDist(cand[i].surfaces, cand[j].surfaces, nProj);
+    D[i*m+j] = D[j*m+i] = d;
+  }
+  return D;
+}
+function worstOf(idx, D, m){
+  let w = Infinity;
+  for(let i=0;i<idx.length;i++) for(let j=i+1;j<idx.length;j++){
+    const d = D[idx[i]*m+idx[j]]; if(d < w) w = d;
+  }
+  return w;
+}
+function refineSwap(chosen, D, m, n, start = 0){
+  // First-improvement swap pass (up to 12 sweeps over all n slots), refining
+  // `chosen` IN PLACE, and returning its final score. FIRST-improvement, not
+  // best-improvement: this scans candidates for slot ci and takes the first one
+  // that beats the current score, rather than sweeping all m and keeping the
+  // best. Best-improvement would cost a full worstOf sweep per candidate, inside
+  // a pass that already runs up to 12 times over all n slots — first-improvement
+  // is the affordable, and still-correct, choice: the outer pass loop keeps
+  // iterating until nothing improves, so it converges to the same local optimum
+  // either way, just via more passes.
+  //
+  // `start` (Task 11): the first slot the swap pass is allowed to touch. maximinPack's
+  // `pin` option places a caller-chosen candidate in chosen[0] and calls this with
+  // start=1 so that slot is never swapped back out. Without this, refining every
+  // restart (Task 5's own fix, see maximinPack's comment) converges every restart to
+  // the SAME strong optimum regardless of where it started — the seed picks a
+  // starting cell by hue, refinement swaps it straight back out, and a caller asking
+  // for "the best palette anchored near hue X" silently gets "the best palette",
+  // full stop, for every X. Measured on the 6-anchor taste fixture: unpinned, all six
+  // hue anchors produced byte-identical palettes (1/6 distinct).
+  const inSet = new Uint8Array(m); for(const i of chosen) inSet[i] = 1;
+  let score = worstOf(chosen, D, m);
+  for(let pass=0; pass<12; pass++){
+    let improved = false;
+    for(let ci=start; ci<n; ci++){
+      const cur = chosen[ci]; inSet[cur] = 0;
+      let took = -1;
+      for(let i=0;i<m;i++){
+        if(inSet[i]) continue;
+        chosen[ci] = i;
+        const sc = worstOf(chosen, D, m);
+        if(sc > score + 1e-12){ score = sc; took = i; improved = true; break; }
+      }
+      if(took < 0){ chosen[ci] = cur; inSet[cur] = 1; } else inSet[took] = 1;
+    }
+    if(!improved) break;
+  }
+  return score;
+}
+function radicalInverse2(i){
+  // van der Corput base-2 sequence: bit-reverse i into [0,1). The point of this
+  // over `r/restarts` is PREFIX-STABILITY: the first R terms of this sequence are
+  // a literal prefix of the first R' terms for any R' > R, so a larger `restarts`
+  // always searches a strict SUPERSET of a smaller one's seed targets. `r/restarts`
+  // does not have this property -- restarts appears in the denominator, so two
+  // different restart counts produce two entirely different target sets, related
+  // by subset only when one count divides the other. That is what let maximinPack
+  // score WORSE with more restarts (restarts=43 -> 2.0896, restarts=7 -> 2.1131,
+  // on the same fixture, neither dividing the other).
+  let bits = 0, denom = 1;
+  for(let v = i; v > 0; v >>= 1){ bits = (bits << 1) | (v & 1); denom *= 2; }
+  return bits / denom;
+}
+function maximinPack(cand, n, opts){
+  // Multi-restart greedy-farthest-point construction, EVERY restart refined by
+  // its own swap pass, keeping the best REFINED result. ALL scores this returns
+  // are LOWER BOUNDS on the true optimum — a heuristic maximin search cannot
+  // certify it found the best possible palette, only the best one it happened
+  // to find.
+  //
+  // Refining every restart (not just the one with the best construction score)
+  // is load-bearing, not an optimization. Construction-best does not predict
+  // refinement-best: a restart that constructs worse can refine BETTER, because
+  // first-improvement swap is a local search whose final basin depends on where
+  // it started. Selecting a winner before refinement and refining only that one
+  // made the packer non-monotone in `restarts` — measured on the 407-candidate
+  // deutan fixture at n=12, restarts=4 scored 4.2% WORSE than restarts=1 despite
+  // doing 4x the work, and restarts=24 scored worse than restarts=12.
+  //
+  // Refining every restart is NECESSARY for monotonicity in `restarts` but not,
+  // on its own, SUFFICIENT: two separate calls with different `restarts` values
+  // only search comparable seed sets if one call's targets are a subset of the
+  // other's. With evenly-spaced targets (r/restarts) that only held when one
+  // restarts count divided the other — a fine-grained check (restarts=5,7,9,10,
+  // 17,23,43) found six violations in eighteen non-nested pairs, e.g. restarts=43
+  // scored 2.0896, WORSE than restarts=7's 2.1131. The fix is the seed sequence
+  // itself: radicalInverse2(r) is prefix-stable (see its own comment), so the
+  // first R targets are always a literal subset of the first R' targets for any
+  // R' > R. That plus refining every restart is what makes the returned `worst`
+  // monotone non-decreasing in `restarts` for EVERY pair of restart counts, not
+  // just nested ones — verified by a dedicated regression test in test/run.mjs.
+  const m = cand.length;
+  if(m < n) throw new Error(`only ${m} candidates for n=${n}`);
+  const { seedHue = 0, restarts = 48, nProj, pin } = opts;
+  const D = opts.D || distMatrix(cand, nProj);
+  let best = null;
+  // Task 11: `pin` fixes cand[pin] into slot 0 and excludes it from refinement (see
+  // refineSwap's `start` comment for why exclusion, not just placement, is necessary).
+  // With chosen[0] fixed every restart, every restart's construction (farthest-point
+  // from that same fixed seed) and refinement are identical, so multiple restarts
+  // would just repeat the same deterministic work — restartCount collapses to 1.
+  const restartCount = pin !== undefined ? 1 : restarts;
+  for(let r=0; r<restartCount; r++){
+    // Deterministic seed sweep: van der Corput hue targets, offset by seedHue so
+    // the caller can reproduce a specific pack. No RNG anywhere in CORE.
+    //
+    // Seeds are chosen by NEAREST CANDIDATE TO A HUE TARGET (v7's own single-seed
+    // rule, swept over `restarts` targets), not by raw array index. An index-based
+    // sweep (seed = r*m/restarts) sounds equivalent but is not: appending one
+    // candidate changes m, which reflows every restart's index and can land the
+    // whole sweep in a different region of the space -- that is what let a 0.1%
+    // candidate-set perturbation swing the old design's output outside the
+    // stability check's 2% band. A hue target is stable under that perturbation:
+    // the nearest candidate to a fixed target only changes if the new candidate
+    // itself is nearer, which is the exception, not the rule.
+    //
+    // The target sequence itself is radicalInverse2(r), not r/restarts, for a
+    // SEPARATE reason: r/restarts also puts `restarts` in the denominator, so two
+    // different restart counts produce two unrelated target sets (subsets of each
+    // other only when one count divides the other) -- see radicalInverse2's own
+    // comment for the measured non-monotonicity that caused. Bit-reversal makes
+    // the first R targets a strict prefix of the first R' targets for every R'>R,
+    // which is what makes "refine every restart, keep the best refined result"
+    // (below) monotone non-decreasing in `restarts` for EVERY pair, not just
+    // divisor-nested ones.
+    let seed;
+    if(pin !== undefined){
+      seed = pin;
+    } else {
+      const target = (360*radicalInverse2(r) + seedHue) % 360;
+      seed = 0; let sd = Infinity;
+      for(let i=0;i<m;i++){
+        const c = cand[i];
+        const s = Math.min(Math.abs(c.h - target), 360 - Math.abs(c.h - target)) + Math.abs(c.L - 0.64)*50;
+        if(s < sd){ sd = s; seed = i; }
+      }
+    }
+    const chosen = [seed], inSet = new Uint8Array(m); inSet[seed] = 1;
+    for(let k=1;k<n;k++){
+      let bi = -1, bd = -1;
+      for(let i=0;i<m;i++){
+        if(inSet[i]) continue;
+        let d = Infinity;
+        for(const j of chosen){ const q = D[i*m+j]; if(q < d) d = q; if(d <= bd) break; }
+        if(d > bd){ bd = d; bi = i; }
+      }
+      chosen.push(bi); inSet[bi] = 1;
+    }
+    // Refine THIS restart's construction now, not after the loop -- see the
+    // function-level comment for why refining only the construction-winner
+    // made the packer non-monotone in `restarts`. When pinned, start at slot 1
+    // so the pinned candidate in chosen[0] is never swapped back out.
+    const score = refineSwap(chosen, D, m, n, pin !== undefined ? 1 : 0);
+    if(!best || score > best.score) best = { chosen, score };
+  }
+  const cells = best.chosen.map(i => cand[i]).sort((a,b) => a.h - b.h || a.L - b.L);
+  // Recompute the reported score independently, straight off the chosen cells'
+  // surfaces via pairDist, rather than trusting best.score as read out of D. D is a
+  // Float32Array (see distMatrix) so a value stored there has already lost precision
+  // relative to a fresh full-precision pairDist call; the caller's own worst-pair
+  // check must be able to match this exactly, not just to float32 tolerance.
+  let worst = Infinity;
+  for(let i=0;i<cells.length;i++) for(let j=i+1;j<cells.length;j++)
+    worst = Math.min(worst, pairDist(cells[i].surfaces, cells[j].surfaces, nProj));
+  return { cells, worst };
+}
+function envelope(cand, nProj, nMax){
+  // D(n) is NOT monotone for a heuristic packer -- v7 assumed it was and broke on
+  // the first miss, which silently truncated the search. Take the running minimum:
+  // a palette of size n contains one of size n-1, so the true curve cannot rise.
+  // Every value here is therefore also a LOWER BOUND, same as any single maximinPack score.
+  const D = distMatrix(cand, nProj);
+  const out = new Float64Array(nMax+1).fill(NaN);
+  let run = Infinity;
+  for(let n=6; n<=nMax; n++){
+    const p = maximinPack(cand, n, { nProj, D });
+    run = Math.min(run, p.worst);
+    out[n] = run;
+  }
+  return out;
+}
+/* ---------- rev 8: the marginalised metric (spec §7.7) ----------
+   Every distance the packer scores is a severity-weighted EXPECTATION over the posterior,
+   never a distance at one fitted severity and never a thresholded class. That is what makes
+   protection continuous in the evidence: partial evidence buys partial protection.
+
+   Geometry is built ONCE from a single gate projection set and the per-severity surface
+   arrays are computed for that same fixed cell list. Building candidates per severity would
+   give five different-length lists (buildCandidates filters on nearObstacle, which depends
+   on projs) whose indices do not correspond -- and pairDist would then compare misaligned
+   cells and return a plausible wrong number.
+
+   Cost measured: per-severity labs ~14ms, D matrix ~45ms, against a ~1270ms envelope. The
+   packing dominates and D is built once, so this does NOT multiply the envelope by 5. */
+function binSevWeights(post2){
+  const w = sevWeights(post2), out = new Array(MARG_SEV.length).fill(0);
+  post2.sev.forEach((s, i) => {
+    let best = 0, bd = Infinity;
+    MARG_SEV.forEach((c, k) => { const d = Math.abs(c - s); if(d < bd){ bd = d; best = k; } });
+    out[best] += w[i];
+  });
+  const z = out.reduce((a, b) => a + b, 0);
+  return out.map(v => v/z);
+}
+// The gate must protect against hypotheses the posterior still finds PLAUSIBLE, which is a
+// statement about mass, not about a cell being non-empty. Every cell carries positive weight
+// by construction (declaredSevWeights, deliberately -- a zero is unrecoverable), so a per-cell
+// floor never fires and pins the gate to maximum severity for everyone forever.
+const MARG_GATE_TAIL = 0.05;
+function margGateIndex(weights){
+  let tail = 0;
+  for(let k = weights.length - 1; k > 0; k--){
+    tail += weights[k];
+    if(tail > MARG_GATE_TAIL) return k;
+  }
+  return 0;
+}
+function buildMargContext(chroma, weights, sevs = MARG_SEV){
+  if(weights.length !== sevs.length)
+    throw new Error(`${weights.length} weights for ${sevs.length} severities`);
+  // The gate is the most severe hypothesis carrying PLAUSIBLE mass (margGateIndex, above):
+  // candidate admission (ground contrast, LED floor, status-signal obstacles) must hold for
+  // the worst observer the posterior still credibly considers, or the pack can contain a
+  // cell that is invalid for a hypothesis it is being scored under.
+  const gateIdx = margGateIndex(weights);
+  const gate = personalProjections(rgSevPrior(sevs[gateIdx]));
+  const cells = buildCandidates(chroma, gate, labsAllVisions);
+  const projSets = sevs.map(s => personalProjections(rgSevPrior(s)));
+  const perSev = projSets.map(p => cells.map(c => candidateSurfaceLabs({ L: c.L, C: c.C, h: c.h }, p)));
+  // chroma is recorded so a caller can tell when a taste/vibrancy change has invalidated
+  // this context: the candidate set is built AT this chroma, and packing against a context
+  // built at a different one scores the pack over the wrong candidates.
+  return { cells, perSev, projSets, weights, sevs, chroma };
+}
+function margDistMatrix(ctx){
+  const m = ctx.cells.length, D = new Float32Array(m*m);
+  for(let i=0;i<m;i++) for(let j=i+1;j<m;j++){
+    let acc = 0;
+    for(let k=0;k<ctx.weights.length;k++){
+      if(ctx.weights[k] < 1e-6) continue;    // a zero-weight hypothesis costs nothing to skip
+      acc += ctx.weights[k]*pairDist(ctx.perSev[k][i], ctx.perSev[k][j], ctx.projSets[k].length);
+    }
+    D[i*m+j] = D[j*m+i] = acc;
+  }
+  return D;
+}
+function margD(ctx){
+  // The marginalised distance matrix, memoised ON THE CONTEXT (~45ms to build, and
+  // recompute() runs on every answer and every slider move). Deliberately not a
+  // module-scope cache: a fresh context must get a fresh matrix, or a stale matrix
+  // outlives the observer it was built for and the packer silently scores against
+  // somebody else's posterior.
+  if(!ctx._D) ctx._D = margDistMatrix(ctx);
+  return ctx._D;
+}
+function margWorstOf(ctx, cells){
+  // maximinPack recomputes its reported `worst` from cand.surfaces, which buildMargContext
+  // builds at the GATE severity -- a different metric from the marginalised D it packs
+  // against. Scoring a marginalised pack therefore has to happen here, and at full
+  // precision: D is Float32 and the caller's own worst-pair check must match exactly.
+  let worst = Infinity;
+  for(let i=0;i<cells.length;i++) for(let j=i+1;j<cells.length;j++){
+    let acc = 0;
+    for(let k=0;k<ctx.weights.length;k++){
+      if(ctx.weights[k] < 1e-6) continue;
+      const p = ctx.projSets[k];
+      acc += ctx.weights[k]*pairDist(
+        candidateSurfaceLabs({ L: cells[i].L, C: cells[i].C, h: cells[i].h }, p),
+        candidateSurfaceLabs({ L: cells[j].L, C: cells[j].C, h: cells[j].h }, p), p.length);
+    }
+    if(acc < worst) worst = acc;
+  }
+  return worst;
+}
+function margWorstFromHex(exportCells, sevs, weights){
+  // The marginalised worst pair (§7.7) sourced from the HEX-QUANTISED surfaces the export
+  // carries, NOT from L/C/h. That is deliberate: it preserves scoreSurfaces' provenance rule,
+  // so check_palette.py can reproduce this number from palette.json alone and agree exactly
+  // rather than to within 8-bit rounding. Threshold units -- NOT the same quantity or scale as
+  // `scores`, which is a population-wide worst case in raw dEok.
+  const projSets = sevs.map(s => personalProjections(rgSevPrior(s)));
+  const per = projSets.map(p => exportCells.map(c =>
+    candidateSurfaceLabs(null, p, { id: hexToLin(c.bg), light: hexToLin(c.lightFg),
+                                    dark: hexToLin(c.darkFg), led: hexToLin(c.led) })));
+  let worst = Infinity;
+  for(let i=0;i<exportCells.length;i++) for(let j=i+1;j<exportCells.length;j++){
+    let acc = 0;
+    for(let k=0;k<weights.length;k++){
+      if(weights[k] < 1e-6) continue;
+      acc += weights[k]*pairDist(per[k][i], per[k][j], projSets[k].length);
+    }
+    if(acc < worst) worst = acc;
+  }
+  return worst;
+}
+function margEnvelope(ctx, nMax){
+  // Same running-minimum discipline as envelope(): a heuristic packer's D(n) is not
+  // monotone, and a palette of size n contains one of size n-1, so the true curve cannot rise.
+  //
+  // Use maximinPack for SELECTION only -- its returned `worst` is recomputed from
+  // cand.surfaces, which live at the gate severity, not the marginalised metric this
+  // context packs against. Score the selected pack ourselves via margWorstOf instead.
+  const D = margD(ctx);
+  const out = new Float64Array(nMax+1).fill(NaN);
+  let run = Infinity;
+  for(let n=6; n<=nMax; n++){
+    const p = maximinPack(ctx.cells, n, { nProj: ctx.projSets[0].length, D });
+    run = Math.min(run, margWorstOf(ctx, p.cells));
+    out[n] = run;
+  }
+  return out;
+}
+function optimizePalette(p){
+  const chroma = 0.10 + (p.vib/100)*0.16;
+  const cand = buildPaletteCandidates(chroma);
+  // maximinPack returns {cells, worst}; every UI caller here still wants the bare
+  // cells array (worst is a lower bound the caller hasn't asked to see yet).
+  return maximinPack(cand, p.n, { seedHue: p.rotation, nProj: nProjFromShape(cand[0].surfaces.length) }).cells;
+}
+function personalKeys(fit){
+  const keys = ["normal"];
+  for(const t of ["protan","deutan","tritan"]) if(fit[t] > 0.03) keys.push("you:"+t);
+  return keys;
+}
+function personalLabs(lin, fit){
+  const labs = labsAllVisions(lin); // keep severity-1.0 set for the comparison table
+  for(const t of ["protan","deutan","tritan"]) if(fit[t] > 0.03)
+    labs["you:"+t] = linToOklab(...applyMat(machadoMat(t, fit[t]), lin));
+  return labs;
+}
+function optimizePersonal(p, fit){
+  const chroma = 0.10 + (p.vib/100)*0.16;
+  const cand = buildCandidates(chroma, personalProjections(fit), lin => personalLabs(lin, fit));
+  return maximinPack(cand, p.n, { seedHue: p.rotation, nProj: nProjFromShape(cand[0].surfaces.length) }).cells;
+}
+// CH3 carries the palette knobs (n, rotation, vib) alongside the fit, so a code alone
+// reproduces a validated palette, not just the observer's severities/threshold. CH2 stays
+// the wire format when no params are supplied (defensive — every in-repo caller now passes
+// params, but the shape still round-trips without them).
+// The serialized field tag stays the literal character "T" below — CH1/CH2/CH3 are
+// versioned wire formats already in the wild, and existing saved codes must still
+// parse. It does NOT mean the field is threshold-units S: this wire "T" carries
+// fit.dEok, the legacy raw-ΔEok calibration threshold, deliberately NOT the ZEST
+// posterior's S (which lives in threshold units, ~30x larger — see the ZEST block
+// below). Renaming the in-memory field away from the bare letter S is exactly what
+// keeps that distinction from silently collapsing again.
+// CH4 carries the MEASUREMENT: binned severity weights plus the sensitivity mean. CH3
+// carried only severities and dEok, so two runs that measured genuinely different
+// observers emitted identical strings -- Chris reported exactly that. The weights, not
+// their mean, are what goes on the wire: two posteriors with the same mean marginalise
+// to different distances (§7.7).
+const calCode = (f, params, post2) => {
+  if(post2 && params){
+    const w = binSevWeights(post2).map(v => v.toFixed(3)).join(",");
+    const S = posteriorMean(marginalS(post2));
+    return `CH4;w${w};S${S.toFixed(3)};n${params.n};r${params.rotation};v${params.vib}`;
+  }
+  return params
+    ? `CH3;p${f.protan.toFixed(2)};d${f.deutan.toFixed(2)};t${f.tritan.toFixed(2)};T${f.dEok.toFixed(4)};n${params.n};r${params.rotation};v${params.vib}`
+    : `CH2;p${f.protan.toFixed(2)};d${f.deutan.toFixed(2)};t${f.tritan.toFixed(2)};T${f.dEok.toFixed(4)}`;
+};
+// The fit grid can only express dEok up to 0.18, so a restored code is CLAMPED there
+// rather than rejected: an off-grid threshold is out of range, not garbage, and
+// throwing away someone's whole calibration over it is the worse failure. (The old
+// severity-sweep ceiling this literal once mirrored is long gone; 0.18 survives on
+// its own as the fit grid's own bound.)
+function parseCalCode(s){
+  let m4 = s.trim().match(/^CH4;w([\d.,]+);S([\d.]+);n(\d+);r(\d+);v(\d+)$/);
+  if(m4){
+    const sevWeights = m4[1].split(",").map(Number);
+    if(sevWeights.length !== MARG_SEV.length) return null;
+    if(!sevWeights.every(v => v >= 0 && v <= 1)) return null;
+    const sum = sevWeights.reduce((a, b) => a + b, 0);
+    if(!(sum > 0.9 && sum < 1.1)) return null;           // must be a distribution
+    const S = +m4[2];
+    if(!(S > 0)) return null;
+    // A restored CH4 reconstructs the fit from the posterior MEAN severity purely so the
+    // legacy fit-shaped consumers keep working. Nothing decides anything from it: the
+    // packer reads observer.sevWeights (§7.7).
+    let mean = 0;
+    for(let k=0;k<sevWeights.length;k++) mean += (sevWeights[k]/sum)*MARG_SEV[k];
+    return {
+      fit: { ...rgSevPrior(mean), dEok: 0.06 },
+      params: { n:+m4[3], rotation:+m4[4], vib:+m4[5] },
+      observer: { sevWeights: sevWeights.map(v => v/sum), S, sevMean: mean },
+    };
+  }
+  // Wire tag "T" -> in-memory field fit.dEok (legacy raw ΔEok, NOT the posterior's S).
+  // Task 9b: nothing MEASURES fit.dEok any more (refitPure is gone) and no UI displays it
+  // as this observer's threshold -- but CH1/CH2/CH3 are versioned formats already in the
+  // wild, so this parser keeps accepting the "T" field on purpose. That is correct, not
+  // an oversight: do not "clean it up" by dropping it from here.
+  let m = s.trim().match(/^CH3;p([\d.]+);d([\d.]+);t([\d.]+);T([\d.]+);n(\d+);r(\d+);v(\d+)$/);
+  if(m){
+    const dEok = +m[4], f = { protan:+m[1], deutan:+m[2], tritan:+m[3], dEok: Math.min(0.18, dEok) };
+    if(![f.protan, f.deutan, f.tritan].every(v => v >= 0 && v <= 1) || !(dEok > 0.01 && dEok <= 1)) return null;
+    return { fit: f, params: { n:+m[5], rotation:+m[6], vib:+m[7] } };
+  }
+  m = s.trim().match(/^CH2;p([\d.]+);d([\d.]+);t([\d.]+);T([\d.]+)$/);
+  if(m){
+    const dEok = +m[4], f = { protan:+m[1], deutan:+m[2], tritan:+m[3], dEok: Math.min(0.18, dEok) };
+    return [f.protan, f.deutan, f.tritan].every(v => v >= 0 && v <= 1) && dEok > 0.01 && dEok <= 1 ? { fit: f, params: null } : null;
+  }
+  m = s.trim().match(/^CH1;p([\d.]+);d([\d.]+);t([\d.]+);j([\d.]+)$/); // CH1: legacy codes from the v5-era staircase calibration; JND → reliability ≈ 3.5×
+  if(m){
+    const f = { protan:+m[1], deutan:+m[2], tritan:+m[3], dEok: Math.min(0.18, +m[4]*3.5) };
+    return [f.protan, f.deutan, f.tritan].every(v => v >= 0 && v <= 1) && f.dEok > 0.01 ? { fit: f, params: null } : null;
+  }
+  return null;
+}
+
+/* ---------- quiz state: one object, threaded ----------
+   v6 kept the quiz in module-level JUD / VSTREAK / FIT / PRIOR_S / TASTE, which made
+   "start over" unrepresentable: picking a new prior refit ON TOP of the previous
+   observer's judgments, the frontier streak never dropped, and the taste cache kept
+   serving packs built under a fit nobody held any more. The quiz is now one object
+   every function takes and returns, so reset, undo and re-run are ordinary operations
+   instead of missing ones. These functions mutate the object they are handed and
+   return it — "pure" here means free of module state and of the DOM, not immutable. */
+const PRIOR_PRESETS = {
+  none:   { protan:0,    deutan:0,    tritan:0 },
+  protan: { protan:0.70, deutan:0.25, tritan:0 },
+  deutan: { protan:0.25, deutan:0.70, tritan:0 },
+  tritan: { protan:0,    deutan:0,    tritan:0.70 }
+};
+
+/* ---------- rev 8: the severity axis (spec §6.7) ----------
+   Red-green severity is MEASURED, not declared. The prior buttons above set prior MASS
+   on this axis; the quiz's own trials move it. Nothing here may be collapsed to a class:
+   the packer consumes the whole distribution (§7.7).
+
+   RGSEV_RATIO exists for ALIGNMENT, not effect. pairDist takes the min over projections,
+   so whichever of protan/deutan is more severe binds and the milder one is discarded --
+   packing at s=0.70 is bit-identical for every ratio <= 5/14 (measured: worst 2.154559936,
+   same hexes as ratio 0), and protan only begins to bind around 0.6. The ratio is DERIVED
+   from PRIOR_PRESETS.deutan (0.25/0.70 = 5/14) rather than written as a rounded literal,
+   so that s=0.70 lands EXACTLY on PRIOR_PRESETS.deutan by construction -- a declared belief
+   whose centre sits between grid cells describes a different observer than the one being
+   measured -- and so the alignment cannot silently drift if the preset is ever retuned.
+   Do not replace this with a hardcoded decimal: that would reintroduce exactly the
+   untraceable-magic-number defect this derivation exists to close. */
+const RGSEV_RATIO = PRIOR_PRESETS.deutan.protan / PRIOR_PRESETS.deutan.deutan;   // 0.25/0.70 = 5/14
+const RGSEV_GRID = Array.from({length: 19}, (_, i) => Math.round(i*5)/100);
+const rgSevPrior = s => ({ protan: RGSEV_RATIO*s, deutan: s, tritan: 0 });
+const MARG_SEV = [0.00, 0.225, 0.45, 0.675, 0.90];
+
+// Population prevalence of red-green CVD is ~8%. A declared "none" is therefore a
+// genuinely informative prior, not an admission of ignorance -- which is exactly why the
+// measurement must be able to overcome it rather than be seeded by it.
+const RGSEV_DECLARED_MASS = 0.92;
+const RGSEV_NORMAL_MAX = 0.15;      // cells below this count as "no red-green deficiency"
+function declaredSevWeights(presetName){
+  // Every cell keeps a strictly positive weight. A zero would be an unrecoverable claim:
+  // no quantity of contrary evidence can move a hypothesis out of probability zero, which
+  // would re-create the load-bearing button in a subtler form.
+  const preset = PRIOR_PRESETS[presetName] || PRIOR_PRESETS.none;
+  const declaredRG = Math.max(preset.protan, preset.deutan);
+  const w = new Float64Array(RGSEV_GRID.length);
+  const normalCells = RGSEV_GRID.filter(s => s < RGSEV_NORMAL_MAX).length;
+  const otherCells = RGSEV_GRID.length - normalCells;
+  if(declaredRG < RGSEV_NORMAL_MAX){
+    RGSEV_GRID.forEach((s, i) => {
+      w[i] = s < RGSEV_NORMAL_MAX ? RGSEV_DECLARED_MASS/normalCells
+                                  : (1 - RGSEV_DECLARED_MASS)/otherCells;
+    });
+  } else {
+    // Declared deficient: concentrate on the declared severity, but keep a real tail so
+    // the quiz can pull the estimate back toward normal if the declaration was wrong.
+    let sum = 0;
+    RGSEV_GRID.forEach((s, i) => { w[i] = Math.exp(-((s - declaredRG)**2)/(2*0.15**2)) + 0.01; sum += w[i]; });
+    for(let i=0;i<w.length;i++) w[i] /= sum;
+  }
+  return w;
+}
+
+/* ---------- ZEST over log sensitivity (spec §6) ----------
+   S is "how many reference-observer JND this observer needs", in THRESHOLD UNITS
+   (same units as pairDist/envelope — 1.0 is one reference-observer JND). It replaces
+   v7's legacy threshold field as a CONCEPT, but not as a field name: that field's old
+   raw-ΔEok value (~0.02-0.18) lives on as fit.dEok, a deliberately different name from
+   S. The two quantities differ by roughly 30x (dEok ~0.06 vs. this posterior's grid ~0.9-5.2 on
+   the measured envelope) and are NOT interchangeable — passing fit.dEok anywhere an
+   S is expected silently produces a plausible-looking wrong answer (e.g. Task 7's
+   nForS would read every observer as maximally sensitive). Reserve the bare name S
+   exclusively for this posterior's quantity; fit.dEok is legacy, serves the old UI,
+   and is slated for deletion in Task 12.
+
+   SLOPE is FIXED BY FIAT and it is the most consequential constant in this file:
+   a 4x swing in the observer's true slope moves the adopted N by about 4.7
+   colours -- larger than the entire sampling spread at 30 trials. Fitting it
+   honestly needs ~300 trials (Kontsevich & Tyler 1999), which is not a quiz
+   anyone finishes. The conservative adoption quantile in Task 7 absorbs part of
+   the error; nothing else does. */
+const GUESS_RATE = 0.5;    // the marked-pair question is binary by construction
+const LAPSE = 0.03;
+const SLOPE = 0.30;
+
+function pCorrect(d, S){
+  return GUESS_RATE + (1 - GUESS_RATE - LAPSE)/(1 + Math.exp(-(d - S)/(SLOPE*S)));
+}
+function newPosterior(cand, nProj, env){
+  // env may be threaded in by a caller that already paid for envelope(cand, nProj, 24)
+  // (1568ms measured) -- constructing a posterior per trial would otherwise stall the
+  // quiz on every answer.
+  const e = env || envelope(cand, nProj, 24);
+  const lo = e[24]/1.5, hi = e[6]*1.5;     // the whole reachable span, with margin
+  const K = 60, grid = new Float64Array(K), logp = new Float64Array(K);
+  for(let i=0;i<K;i++) grid[i] = lo*Math.pow(hi/lo, i/(K-1));   // log-spaced
+  return { grid, logp };                    // flat log-prior; uniform in log S
+}
+function posteriorUpdate(post, d, correct){
+  const logp = Float64Array.from(post.logp);
+  for(let i=0;i<post.grid.length;i++){
+    const p = pCorrect(d, post.grid[i]);
+    logp[i] += Math.log(correct ? p : 1 - p);
+  }
+  let mx = -Infinity; for(const v of logp) if(v > mx) mx = v;
+  for(let i=0;i<logp.length;i++) logp[i] -= mx;     // renormalise for stability
+  return { grid: post.grid, logp };
+}
+function posteriorWeights(post){
+  const w = post.logp.map(Math.exp);
+  let s = 0; for(const v of w) s += v;
+  return w.map(v => v/s);
+}
+const posteriorMean = post => {
+  const w = posteriorWeights(post);
+  let s = 0; for(let i=0;i<w.length;i++) s += w[i]*Math.log(post.grid[i]);
+  return Math.exp(s);
+};
+function posteriorQuantile(post, q){
+  const w = posteriorWeights(post);
+  let c = 0;
+  for(let i=0;i<w.length;i++){ c += w[i]; if(c >= q) return post.grid[i]; }
+  return post.grid[post.grid.length-1];
+}
+function posteriorSdLog(post){
+  const w = posteriorWeights(post), m = Math.log(posteriorMean(post));
+  let v = 0; for(let i=0;i<w.length;i++){ const d = Math.log(post.grid[i]) - m; v += w[i]*d*d; }
+  return Math.sqrt(v);
+}
+
+/* ---------- rev 8: the joint (S, rgSev) posterior (spec §6.7) ----------
+   Rows are severity cells, columns are S cells. The severity dimension exists because a
+   trial's distance is not one number: the SAME stimulus is a different distance under each
+   severity hypothesis, and that difference is the entire source of information about which
+   axis is weak. Hence posterior2Update takes dBySev, not d.
+
+   marginalS returns the exact shape the 1-D consumers (posteriorWeights, posteriorMean,
+   posteriorQuantile, pResolve, nSafe, nBand) already accept, so none of them change. */
+function newPosterior2(cand, nProj, env, presetName){
+  const base = newPosterior(cand, nProj, env);
+  const declared = declaredSevWeights(presetName);
+  const logp = RGSEV_GRID.map((_, i) => {
+    const row = Float64Array.from(base.logp);
+    const ld = Math.log(declared[i]);
+    for(let g=0; g<row.length; g++) row[g] += ld;
+    return row;
+  });
+  return { grid: base.grid, sev: RGSEV_GRID, logp };
+}
+function posterior2Update(post2, dBySev, correct){
+  if(dBySev.length !== post2.sev.length)
+    throw new Error(`dBySev has ${dBySev.length} entries, expected ${post2.sev.length}`);
+  const logp = post2.logp.map((row, i) => {
+    const out = Float64Array.from(row), d = dBySev[i];
+    for(let g=0; g<out.length; g++){
+      const p = pCorrect(d, post2.grid[g]);
+      out[g] += Math.log(correct ? p : 1 - p);
+    }
+    return out;
+  });
+  let mx = -Infinity;
+  for(const row of logp) for(const v of row) if(v > mx) mx = v;
+  for(const row of logp) for(let g=0; g<row.length; g++) row[g] -= mx;
+  return { grid: post2.grid, sev: post2.sev, logp };
+}
+function pModelOf(post2, dBySev){
+  // The model's own predicted P(correct) for a stimulus, marginalised over the FULL joint
+  // posterior -- the quantity excessLogLoss compares the observer against (§7.4). Must be
+  // read BEFORE posterior2Update folds the answer in, or the model is being scored on a
+  // belief that already saw the answer.
+  if(dBySev.length !== post2.sev.length)
+    throw new Error(`dBySev has ${dBySev.length} entries, expected ${post2.sev.length}`);
+  const w = posterior2Weights(post2);
+  let p = 0;
+  for(let i=0;i<w.length;i++) for(let g=0;g<w[i].length;g++) p += w[i][g]*pCorrect(dBySev[i], post2.grid[g]);
+  return p;
+}
+function posterior2Weights(post2){
+  // Full joint weights, row-major [sevIdx][sIdx], normalised over the whole grid.
+  const w = post2.logp.map(row => row.map(Math.exp));
+  let s = 0; for(const row of w) for(const v of row) s += v;
+  return w.map(row => row.map(v => v/s));
+}
+function sevWeights(post2){
+  const w = posterior2Weights(post2), out = new Float64Array(post2.sev.length);
+  for(let i=0;i<w.length;i++){ let s = 0; for(const v of w[i]) s += v; out[i] = s; }
+  return out;
+}
+const sevMean = post2 => {
+  const w = sevWeights(post2);
+  let s = 0; for(let i=0;i<w.length;i++) s += w[i]*post2.sev[i];
+  return s;
+};
+function marginalS(post2){
+  // Sum the joint over severity, then return to LOG space -- the 1-D consumers all call
+  // posteriorWeights, which exponentiates. Going through probability and back is what
+  // makes this a true marginal rather than a per-row average of log densities.
+  const w = posterior2Weights(post2), K = post2.grid.length;
+  const cols = new Float64Array(K);
+  for(const row of w) for(let g=0; g<K; g++) cols[g] += row[g];
+  const logp = new Float64Array(K);
+  for(let g=0; g<K; g++) logp[g] = Math.log(cols[g] > 1e-300 ? cols[g] : 1e-300);
+  let mx = -Infinity; for(const v of logp) if(v > mx) mx = v;
+  for(let g=0; g<K; g++) logp[g] -= mx;
+  return { grid: post2.grid, logp };
+}
+
+function newQuizState(){
+  return {
+    fit: null,        // { protan, deutan, tritan, dEok } once calibrated — dEok is the
+                      // legacy raw-ΔEok reliability threshold, NOT the ZEST S below
+    baseFit: null,    // the fit a restored code pins; null when the baseline is just the prior
+    prior: { ...PRIOR_PRESETS.none },
+    priorName: "none", // rev 8: the declared preset name, drives declaredSevWeights in newPosterior2
+    taste: newTasteState(),
+    adoptedN: null,    // Task 11: the palette size the taste phase packs both candidates at --
+                        // set by the caller once capacity has a verdict (nBand(...).safe); the
+                        // taste phase itself never re-derives N, it only reads this.
+    post: null,        // ZEST posterior over S, once a candidate set exists to derive its grid from
+    phase: "prior",    // "prior" | PHASES[*].name | "done" — advance() drives this (Task 10)
+    trials: [],        // ZEST trial log: { d, correct, isCatch } as answers come in
+    catchFails: 0,     // Task 9: failed catch trials (wrong on a trivially-different or
+                        // identical pair) -- a categorical-failure count, not posterior evidence
+    step: 0,           // Task 10: total advance() steps spent, bounded by BUDGET.max -- distinct
+                        // from trials.length (the REAL answered-trial log): advance is bookkeeping
+                        // and moves this counter itself, without needing a stimulus to exist
+    phaseStep: 0,       // steps spent in the CURRENT phase, including any retries granted
+    phaseResults: []    // pass/fail per step in the current phase (capacity/verify only; see
+                        // answerTrial) -- what verifyKofM checks before advance grants a retry
+  };
+}
+function resetQuizHistory(quiz){
+  // Everything a new observer must not inherit.
+  quiz.taste = newTasteState();
+  quiz.adoptedN = null;
+  quiz.trials = [];
+  quiz.catchFails = 0;
+  quiz.post = null;         // the caller rebuilds it via newPosterior2 with the declared prior
+  // dEok is a FROZEN legacy constant, not a measurement: nothing fits it any more (refitPure
+  // is gone as of Task 9), so every fresh quiz gets the same 0.06 and a restored code just
+  // carries forward whatever its wire format encoded. It survives here ONLY because CH2/CH3
+  // still serialise it (calCode/parseCalCode, above) -- it is CORE-internal wire-format
+  // plumbing now, never a UI-displayed "your measured threshold" (Task 9b retired the five
+  // UI sites that presented it that way). Task 11 revisits whether this field can go once a
+  // CH4 wire format replaces CH3 as what the app emits.
+  quiz.fit = quiz.baseFit ? { ...quiz.baseFit } : { ...quiz.prior, dEok: 0.06 };
+  return quiz;
+}
+function applyPriorPure(quiz, presetName){
+  quiz.prior = { ...(PRIOR_PRESETS[presetName] || PRIOR_PRESETS.none) };
+  quiz.priorName = PRIOR_PRESETS[presetName] ? presetName : "none";   // rev 8: drives declaredSevWeights
+  quiz.baseFit = null;          // the prior is the baseline now; any restored code is gone
+  return resetQuizHistory(quiz);
+}
+function restoreFitPure(quiz, parsed){
+  // parsed is whatever parseCalCode returns: { fit, params }. params (the palette knobs)
+  // are not this function's concern — restoreFit (the DOM wrapper) applies them to P. This
+  // stays pure of P the same way it stays pure of the DOM.
+  const fit = parsed.fit;
+  quiz.prior = { protan: fit.protan, deutan: fit.deutan, tritan: fit.tritan };
+  quiz.baseFit = { ...fit };
+  return resetQuizHistory(quiz);
+}
+/* ---------- N is a readout (spec §7) ----------
+   The user never sets N. Thirty binary answers cannot pin it to +-1 -- a perfectly
+   consistent simulated observer with the optimal estimator produces two 30-trial
+   runs that agree on N only 13-31% of the time, differing by ~3 colours. That is
+   the information ceiling, not a flaw, and it is why this reports a BAND.
+
+   The old "headroom" concept -- a hand-picked margin over a raw-ΔEok reliability
+   threshold, surfaced through a manual "find my capacity" button (Task 12: gone,
+   along with the rest of the controls panel) -- is replaced end to end by
+   pResolve/nSafe below, which marginalise the shipping likelihood over the ZEST
+   posterior directly. There is no headroom ratio left to compute. */
+const P_RESOLVE_TARGET = 0.90;
+function pResolve(env, post, n){
+  // P(the binding pair at size n resolves), marginalised over our uncertainty in S.
+  // This is the spec 7.3 target computed directly, and it absorbs BOTH sources of
+  // uncertainty at once: trial-to-trial variability lives in pCorrect, and epistemic
+  // uncertainty about S lives in the posterior weights. No quantile is needed, and
+  // no quantile could do this -- a quantile of S handles only the second.
+  const d = env[n];
+  if(!(d > 0)) return 0;
+  const w = posteriorWeights(post);
+  let p = 0;
+  for(let i=0;i<w.length;i++) p += w[i]*pCorrect(d, post.grid[i]);
+  return p;
+}
+function nSafe(env, post){
+  // The largest palette whose binding pair still clears the stated target.
+  let best = null;
+  for(let n=6; n<env.length; n++) if(!Number.isNaN(env[n]) && pResolve(env, post, n) >= P_RESOLVE_TARGET) best = n;
+  return best;                    // null when nothing clears it -- do NOT fall back to 6
+}
+function adoptionMargin(){
+  // d/S needed to hit P_RESOLVE_TARGET under the shipping likelihood. Derived, not
+  // chosen: it moves if P_RESOLVE_TARGET, GUESS_RATE, LAPSE or SLOPE moves.
+  //   p = g + (1-g-l)/(1+exp(-(d-S)/(SLOPE*S)))  =>  d/S = 1 + SLOPE*logit(u),
+  //   u = (P - g)/(1 - g - l)
+  const u = (P_RESOLVE_TARGET - GUESS_RATE)/(1 - GUESS_RATE - LAPSE);
+  return 1 + SLOPE*Math.log(u/(1 - u));
+}
+function nForS(env, S){
+  let best = null;
+  for(let n=6; n<env.length; n++) if(!Number.isNaN(env[n]) && env[n] >= S) best = n;
+  return best;            // null when nothing clears S — do NOT silently return 6
+}
+function nBand(env, post){
+  // lo/hi remain honest QUANTILE questions about epistemic uncertainty in S (how
+  // sensitive could this observer plausibly be, at the 5th/95th percentile). safe is
+  // the marginalised pick above -- NOT a quantile lookup, because no quantile of S
+  // computes "P(this pair resolves)" the way pResolve does.
+  return { lo: nForS(env, posteriorQuantile(post, 0.95)),
+           hi: nForS(env, posteriorQuantile(post, 0.05)),
+           safe: nSafe(env, post) };
+}
+function excessLogLoss(trials){
+  // Compare the observer's log-loss to the model's OWN predicted entropy on the
+  // same trials. Raw log-loss cannot discriminate here: its floor is wherever
+  // ZEST placed the stimulus, which is by construction near the informative point.
+  //
+  // Only trials that carry a model prediction count. Catch trials never reach the
+  // posterior (they have no pModel by construction), and a pre-rev-8 log with no pModel
+  // at all must score 0 rather than NaN -- a NaN here silently disables the §7.4 gate,
+  // which is exactly how it sat unreachable through rev 8.
+  //
+  // KNOWN LIMIT, measured 2026-08-21 and NOT fixed here (it needs a spec decision, not a
+  // seam fix). The 0.06-nat gate in quizState is calibrated for an observer who matches
+  // their own declaration. Over 40 seeded full runs, the flag rate was:
+  //     honest, declared correctly (sev 0.00, S 2.5) ......... 13%
+  //     honest, MIS-declared       (sev 0.70, S 3.0, "none") .. 98%
+  //     coin-flipping misclicker ............................. 100%
+  // The mis-declared case is a false positive on exactly the observer §6.7 exists to
+  // rescue, and it is not an early-trials artefact that a trailing window removes: with
+  // ~19 informative trials the joint posterior has not converged onto them, so the model
+  // stays ~0.09 over-confident throughout and the statistic measures NON-CONVERGENCE
+  // rather than inconsistency. Per-trial excess has sd ~0.55, so the sd of the mean over
+  // 19 trials is ~0.13 -- twice the gate. No window length compatible with a 19-trial
+  // quiz makes 0.06 specific. Either the threshold is re-derived from the statistic's own
+  // sampling noise, or the gate is restricted to observers whose declaration the posterior
+  // has not overridden. Do not silently retune 0.06 to paper over this.
+  let obs = 0, floor = 0, n = 0;
+  for(const t of trials){
+    if(t.isCatch || !Number.isFinite(t.pModel) || typeof t.correct !== "boolean") continue;
+    const p = Math.min(1-1e-6, Math.max(1e-6, t.pModel));
+    obs   -= Math.log(t.correct ? p : 1-p);
+    floor -= p*Math.log(p) + (1-p)*Math.log(1-p);
+    n++;
+  }
+  return n ? (obs - floor)/n : 0;
+}
+function quizState(post, nInformative, trials = [], catchFails = 0){
+  // post is accepted for call-site symmetry with the other readouts (nBand, pResolve)
+  // and deliberately not consulted here: the stopping rule is keyed to trial counts
+  // and answer consistency, not posterior width.
+  // INCONSISTENCY IS KEYED TO CATCH TRIALS, NOT EXCESS LOG-LOSS (ruling 2026-08-21).
+  // A catch trial's ground truth is known by construction -- a trivially-different pair, or
+  // two identical ones -- so a miss is unambiguous and independent of what the model
+  // currently believes. Excess log-loss measures disagreement between the answers and the
+  // model's CURRENT belief, which is largest exactly when the declared prior was wrong:
+  // the observer rev 8 exists to serve, and the signal it is designed to LEARN from.
+  // Measured over 40 seeded runs it flagged 98% of honestly-answering mis-declared
+  // observers and 13% of correctly-declared honest ones -- it was reading posterior
+  // non-convergence (per-trial excess sd ~0.55, so sd of the mean over 19 trials ~0.13,
+  // twice the old 0.06 gate) rather than inconsistency. No threshold fixes that, because
+  // misclicking and a wrong prior produce the same signal. excessLogLoss survives as a
+  // DIAGNOSTIC; it is not a gate.
+  if(catchFails >= 2 && nInformative >= 12)
+    return { label: "your answers aren't lining up — restart, or take the safe pick",
+             converged: false, inconsistent: true };
+  if(nInformative < 6)  return { label: "getting a first read", converged: false, inconsistent: false };
+  if(nInformative < 12) return { label: "narrowing", converged: false, inconsistent: false };
+  return { label: "settled", converged: true, inconsistent: false };
+  // "settled", never "converged": 12-16 real threshold trials do not converge anything.
+}
+const _enc = new TextEncoder();
+function fnv1a(s) {
+  let h = 0x811c9dc5;
+  for (const b of _enc.encode(s.normalize("NFC"))) {
+    h ^= b; h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+function variantsFor(cell){
+  // One argument on purpose: how a cell renders depends on the cell alone. (v6 also
+  // took the hashed string, to offset each name by a sub-JND jitter — deleted: the
+  // uniqueness claim died under 8-bit quantization, 44-61% of jittered LED colors
+  // left sRGB, and it silently spent 17% of the safety margin.)
+  // Reads surfaceColors, so display and objective cannot drift apart.
+  const s = surfaceColors(cell);
+  const bgHex = linToHex(s.id);
+  return {
+    bg:    bgHex,
+    light: linToHex(s.light),
+    dark:  linToHex(s.dark),
+    bgText: bgTextFor(bgHex).text,
+    led:   linToHex(s.led)
+  };
+}
+// Brettel, Viénot, Mollon (1997) tritanopia, precomputed in linear sRGB.
+// Constants from libDaltonLens (public domain). Two projection matrices,
+// one per half-plane, selected by the separation-plane normal (dot on the
+// ORIGINAL rgb; >= 0 selects m1).
+const BRETTEL_TRITAN = {
+  m1: [ 1.01277, 0.13548, -0.14826,
+       -0.01243, 0.86812,  0.14431,
+        0.07589, 0.80500,  0.11911],
+  m2: [ 0.93678, 0.18979, -0.12657,
+        0.06154, 0.81526,  0.12320,
+       -0.37562, 1.12767,  0.24796],
+  n:  [ 0.03901, -0.02788, -0.01113]
+};
+function brettelTritan(lin) {
+  const [r, g, b] = lin, P = BRETTEL_TRITAN;
+  const m = (r * P.n[0] + g * P.n[1] + b * P.n[2]) >= 0 ? P.m1 : P.m2;
+  return [
+    m[0] * r + m[1] * g + m[2] * b,
+    m[3] * r + m[4] * g + m[5] * b,
+    m[6] * r + m[7] * g + m[8] * b,
+  ];
+}
+// Severity = linear lerp toward the projection (libDaltonLens semantics).
+// NOTE: pairwise distance along this path can have INTERIOR minima (measured
+// up to ~0.008 below both endpoints on candidate-domain pairs), so FINAL
+// scoring sweeps s like the Machado axes; endpoints-only is acceptable for
+// the interactive grid where ~0.001-level error doesn't change pack choices.
+function brettelTritanAt(lin, s) {
+  const p = brettelTritan(lin);
+  return lin.map((v, i) => v * (1 - s) + p[i] * s);
+}
+const SURFACE_NAME = { id: "identity", light: "light", dark: "dark", led: "led" };
+function scoreSurfaces(cells){
+  // The honest final numbers: worst-case min pairwise ΔEok, PER RENDERED SURFACE,
+  // swept over FINAL_SEVS (the full 0.1-1.0 grid, not the coarse interactive one).
+  // PROVENANCE RULE: built from each cell's HEX-QUANTIZED variantsFor surfaces —
+  // never surfaceColors' unquantized floats — so Task 12's checker can recompute
+  // identical inputs from nothing but the exported hex list.
+  const projs = projections(FINAL_SEVS);
+  const stride = projs.length * 3;
+  const perCell = cells.map(cell => {
+    const v = variantsFor(cell);
+    const surf = { id: hexToLin(v.bg), light: hexToLin(v.light), dark: hexToLin(v.dark), led: hexToLin(v.led) };
+    return candidateSurfaceLabs(cell, projs, surf);
+  });
+  const out = {};
+  SURFACES.forEach((s, si) => {
+    const off = si * stride;
+    let worst = Infinity;
+    for(let i=0;i<perCell.length;i++) for(let j=i+1;j<perCell.length;j++){
+      const a = perCell[i], b = perCell[j];
+      let best = Infinity;
+      for(let k=0;k<stride;k+=3){
+        const dL = a[off+k]-b[off+k], da = a[off+k+1]-b[off+k+1], db = a[off+k+2]-b[off+k+2];
+        const d2 = dL*dL + da*da + db*db;
+        if(d2 < best) best = d2;
+      }
+      const d = Math.sqrt(best);
+      if(d < worst) worst = d;
+    }
+    out[SURFACE_NAME[s]] = { worst };
+  });
+  out.worst = Math.min(out.identity.worst, out.light.worst, out.dark.worst, out.led.worst);
+  return out;
+}
+
+/* ---------- export contract: palette.json + on-load self-test ----------
+   emitPalette is the ONLY place identity cells become the wire schema; everything
+   downstream (Task 12's independent checker, etc.) reads its output, not variantsFor
+   directly. PROVENANCE RULE: scores come straight from scoreSurfaces(cells) — that
+   function already re-derives every surface through hexToLin(variantsFor(cell).*), i.e.
+   the exact hex this function also emits, so the printed scores describe the printed
+   hex, never an unquantized float pack. Never recompute scores a second way here. */
+function emitPalette(cells, params, fit, post2, priorName){
+  const exportCells = cells.map(cell => {
+    const v = variantsFor(cell);
+    return { bg: v.bg, bgText: v.bgText, lightFg: v.light, darkFg: v.dark, led: v.led };
+  });
+  const raw = scoreSurfaces(cells);
+  const pct1 = x => Math.round(x * 1000) / 10;   // ×100, one decimal
+  // Spec §13 (rev 8): the observer's severity is a DISTRIBUTION, not three numbers.
+  // check_palette.py reproduces the marginalised metric from exactly this block; a
+  // consumer that reads only sevMean will disagree with the page about every distance.
+  const observer = post2 ? {
+    margSev: MARG_SEV,
+    sevWeights: [...binSevWeights(post2)],
+    sevMean: sevMean(post2),
+    S: posteriorMean(marginalS(post2)),
+    declaredPrior: priorName || "none",
+    declaredWeights: [...declaredSevWeights(priorName || "none")],
+    rgSevRatio: RGSEV_RATIO,
+    // The personal marginalised worst pair (§7.7) -- the quantity the packer actually
+    // optimises. Sourced from exportCells' hex, not L/C/h (see margWorstFromHex): that
+    // keeps the same hex-quantised provenance rule `scores` relies on, so check_palette.py
+    // can reproduce this exactly from palette.json alone. NOT the same quantity or scale
+    // as `scores` (population-wide, raw dEok) -- worstPairUnits names that explicitly so
+    // nobody compares the two by accident.
+    worstPair: margWorstFromHex(exportCells, MARG_SEV, [...binSevWeights(post2)]),
+    worstPairUnits: "threshold",
+  } : null;
+  return {
+    colorhash: 1,
+    // lightFloor is a palette parameter (a taste axis), not an observer property, so it
+    // sits beside n/rotation/vibrancy rather than in `observer`. Sourced from BANDS.light
+    // -- the actual band variantsFor(cell) rendered exportCells with above -- not from
+    // DEFAULT_LIGHT_FLOOR, so a future palette whose light floor really does vary at
+    // render time exports its own value instead of the constant.
+    generator: { lab: "v7", mode: params.mode, n: params.n, rotation: params.rotation, vibrancy: params.vib,
+                 lightFloor: BANDS.light[0], cal: calCode(fit, params, post2) },
+    hash: { algo: "fnv1a32", input: "utf8-nfc", n: exportCells.length },
+    scores: { identity: pct1(raw.identity.worst), lightFg: pct1(raw.light.worst),
+              darkFg: pct1(raw.dark.worst), led: pct1(raw.led.worst), worst: pct1(raw.worst) },
+    observer,
+    cells: exportCells
+  };
+}
+// runSelfTest is CORE's own honesty check, run on every load: golden hash vectors, a
+// JSON round-trip of emitPalette's own output, a CH3 calibration-code round-trip that
+// must regenerate the SAME pack bit-exact, and the theme-ground floor re-checked live
+// (not just trusted from Task 5's candidate filter — a regression there should show up
+// here too). Deliberately NO bgText WCAG check: bgText is chosen by bgTextFor as the
+// higher-contrast polarity of black/white, which is >=4.58:1 by construction — testing
+// it would be a dead check. Pure and DOM-free: the UI only renders the returned array.
+function runSelfTest(vectorsObj){
+  const results = [];
+
+  const badVecs = [];
+  for(const v of vectorsObj.hash){
+    const h = fnv1a(v.input);
+    if(h.toString(16).padStart(8, '0') !== v.fnv1a32 || h % 12 !== v.mod12) badVecs.push(JSON.stringify(v.input));
+  }
+  results.push({ name: "golden hash vectors", pass: badVecs.length === 0,
+    detail: badVecs.length ? `mismatched: ${badVecs.join(", ")}` : `${vectorsObj.hash.length}/${vectorsObj.hash.length} match fnv1a32 + mod12` });
+
+  const params = { mode: "palette", n: 8, rotation: 0, vib: 45 };
+  const fit = { protan: 0, deutan: 0, tritan: 0, dEok: 0.06 };
+  // v7's runSelfTest called the app's own all-CVD palette wrapper, retired in Task 12:
+  // this exercises the SHIPPING packer directly, maximinPack over buildPaletteCandidates.
+  const packAtParams = pp => {
+    const cand = buildPaletteCandidates(0.10 + (pp.vib/100)*0.16);
+    return maximinPack(cand, pp.n, { seedHue: pp.rotation, nProj: nProjFromShape(cand[0].surfaces.length) }).cells;
+  };
+  const cells = packAtParams(params);
+
+  try {
+    const out = emitPalette(cells, params, fit);
+    const rt = JSON.parse(JSON.stringify(out));
+    const same = JSON.stringify(rt) === JSON.stringify(out);
+    results.push({ name: "emit→parse round-trip", pass: same,
+      detail: same ? "JSON.stringify/parse reproduces emitPalette's output exactly" : "output changed shape across a JSON round-trip" });
+  } catch(e){
+    results.push({ name: "emit→parse round-trip", pass: false, detail: e.message });
+  }
+
+  try {
+    const code = calCode(fit, params);
+    const parsed = parseCalCode(code);
+    const regenerated = parsed && parsed.params ? packAtParams(parsed.params) : null;
+    const same = !!regenerated && JSON.stringify(regenerated) === JSON.stringify(cells);
+    results.push({ name: "CH3 round-trip regenerates the palette bit-exact", pass: same,
+      detail: same ? `${code} → identical ${cells.length}-cell pack` : `${code} did not reproduce the pack` });
+  } catch(e){
+    results.push({ name: "CH3 round-trip regenerates the palette bit-exact", pass: false, detail: e.message });
+  }
+
+  // CH3 is preserved above for the codes already in the wild -- but every LIVE path now
+  // emits CH4, so a self-test that only exercises CH3 validates a format nobody produces.
+  // This is CORE (no DOM, no randomness, no wall-clock reads): the posterior is built and
+  // moved with fixed synthetic dBySev arrays, exactly like the CORE test suite does.
+  try {
+    const projs2 = personalProjections(PRIOR_PRESETS.none);
+    const cand2 = buildCandidates(0.172, projs2, labsAllVisions);
+    const env2 = envelope(cand2, projs2.length, 24);
+    let post2 = newPosterior2(cand2, projs2.length, env2, "none");
+    for(let t = 0; t < 6; t++){
+      const dBySev = RGSEV_GRID.map(s => 3.0 * Math.exp(-2.2 * s));
+      post2 = posterior2Update(post2, dBySev, t % 2 === 0);
+    }
+    const code4 = calCode(fit, params, post2);
+    const okPrefix = code4.startsWith("CH4;");
+    const parsed4 = okPrefix ? parseCalCode(code4) : null;
+    const w = binSevWeights(post2);
+    const wOk = !!(parsed4 && parsed4.observer) &&
+      parsed4.observer.sevWeights.length === w.length &&
+      parsed4.observer.sevWeights.every((v, k) => Math.abs(v - w[k]) < 5e-3);
+    const sExpected = posteriorMean(marginalS(post2));
+    const sOk = !!(parsed4 && parsed4.observer) && Math.abs(parsed4.observer.S - sExpected) < 5e-3;
+    const pass = okPrefix && wOk && sOk;
+    results.push({ name: "CH4 round-trip preserves the measured observer", pass,
+      detail: pass
+        ? `${code4} → sevWeights and S both match the posterior to 3dp`
+        : `${code4} (starts CH4: ${okPrefix}, sevWeights match: ${wOk}, S match: ${sOk})` });
+  } catch(e){
+    results.push({ name: "CH4 round-trip preserves the measured observer", pass: false, detail: e.message });
+  }
+
+  const badGround = [];
+  for(const cell of cells){
+    const v = variantsFor(cell);
+    const dR = contrastRatio(v.dark, GROUNDS.dark), lR = contrastRatio(v.light, GROUNDS.light);
+    if(dR < MIN_GROUND_CONTRAST) badGround.push(`darkFg ${v.dark} ${dR.toFixed(2)}:1 vs ${GROUNDS.dark}`);
+    if(lR < MIN_GROUND_CONTRAST) badGround.push(`lightFg ${v.light} ${lR.toFixed(2)}:1 vs ${GROUNDS.light}`);
+  }
+  results.push({ name: `theme-ground floor (≥${MIN_GROUND_CONTRAST}:1)`, pass: badGround.length === 0,
+    detail: badGround.length ? badGround.join("; ") : `${cells.length}/${cells.length} cells clear the nord/latte floor` });
+
+  return results;
+}
+
+/* ---------- the block-grid stimulus (spec §5) ----------
+   The real task is reading a 4x3 grid of illuminated keys and seeing where one
+   session's block ends and the next begins. Measuring that on two floating
+   rectangles with a 0.77-degree gap measures a different task: the old duel
+   showed a 3.58x2.42-degree chip AND a 0.61-degree dot, took ONE answer, and
+   the objective scored the MINIMUM over surfaces -- an OR-measurement against
+   an AND-objective, which is systematically optimistic.
+
+   Runs wrap rows, exactly as the deployed app does: tmux windows are laid down
+   sequentially, so a session straddling a row edge really does render as two
+   separated patches. Wrapping is a real adjacency on the pad, not an artifact
+   to avoid -- an earlier revision (v8-rev2) forbade wrapped pairs from being
+   marked, which made the stimulus LESS like the pad it is standing in for.
+
+   pxPerKey (see DEFAULT_PX_PER_KEY below) is physical, not decorative: pitch is
+   the Adafruit MacroPad's 0.75in/19.05mm key-to-key spacing at 96dpi, cap is the
+   rendered keycap width, and bezel is the dark seam between adjacent keycaps --
+   by construction cap + bezel == pitch (68 + 4 == 72). axisThresholds('led')
+   assumes exactly this abutting-keys geometry when it discounts the lightness
+   threshold for the led surface (~2.71 vs ~4.51 on the identity surface); render
+   the grid at any other size and the stimulus stops matching the metric that
+   trained it. */
+const GRID = { rows: 4, cols: 3 };
+const DEFAULT_PX_PER_KEY = { pitch: 72, cap: 68, bezel: 4 };
+function composeGrid(cellIdx, markedPair, seed){
+  const total = GRID.rows*GRID.cols;
+  // Deterministic LCG seeded from the judgment index -- CORE never calls the
+  // platform's own random generator. Same seed -> same grid; different seed -> a different layout.
+  // Fix round 1 (Finding 1): divide by 0x80000000, not 0x7fffffff -- s is masked
+  // to [0, 0x7fffffff] and CAN equal 0x7fffffff, which divided by itself is
+  // exactly 1.0. That is out of [0,1) and later indexes one past the end of the
+  // adjacency list ((rng()*adj.length)|0 === adj.length), handing back undefined
+  // and crashing the very next line. Dividing by the next power of two keeps the
+  // output strictly below 1 for every reachable s.
+  const rng = (s => () => (s = (s*1103515245 + 12345) & 0x7fffffff) / 0x80000000)(seed*2654435761 % 2147483647 || 1);
+  const [A, B] = markedPair;
+  const others = cellIdx.filter(c => c !== A && c !== B);
+  // Fix round 1 (Finding 2): the fill loop below cycles `others` with modulo, which
+  // divides by zero (others[NaN] -> undefined) if the candidate pool holds nothing
+  // besides the marked pair. That silently violates "every slot filled" instead of
+  // failing loudly -- composeGrid is a general CORE export, not just the caller
+  // that happens to have a `min="6"` slider guarding it today. At least one filler
+  // cell is required; fail loudly rather than paint `undefined` into 10 slots.
+  if(others.length === 0)
+    throw new Error(`composeGrid needs at least one cell besides the marked pair, got ${cellIdx.length} total`);
+  // The adjacency list is built from valid orthogonal pairs only -- the marked
+  // pair is adjacent BY CONSTRUCTION, never checked after the fact. Wrapping a
+  // row edge is not in this list (it is not an orthogonal neighbor on the
+  // rendered grid), but a pair straddling a wrap can still land in the fill
+  // below and be walked over visually, which is the point: wrapping stays.
+  const adj = [];
+  for(let s=0;s<total;s++){
+    if(s%GRID.cols < GRID.cols-1) adj.push([s, s+1]);
+    if(s + GRID.cols < total)     adj.push([s, s+GRID.cols]);
+  }
+  const marked = adj[(rng()*adj.length)|0];
+  const slots = new Array(total).fill(null);
+  slots[marked[0]] = A; slots[marked[1]] = B;
+  // Fill the rest in reading order (left to right, wrapping row to row) with
+  // runs of length 1-3 drawn from the remaining cells -- this is what produces
+  // the wrapped-run stimulus (a session's block spanning a row edge).
+  let oi = 0;
+  for(let s=0;s<total;s++){
+    if(slots[s] !== null) continue;
+    const run = 1 + ((rng()*3)|0);
+    const c = others[oi++ % others.length];
+    for(let k=0;k<run && s+k<total;k++) if(slots[s+k] === null) slots[s+k] = c;
+  }
+  return { slots, marked };
+}
+
+/* ---------- Task 9: trial construction and the question ----------
+   Which surface, which pair, and how to score the answer. rev 1 drew a trial's pair
+   from pairDist's 4-surface min and rendered it on whatever surface came up, so the
+   observer judged an easy-surface pair chosen for being hard elsewhere -- measured
+   fallout: S 0.83 vs a true 1.60, adopted N 23.6 vs a true 15. Fix: pick the surface
+   FIRST, then rank pairs with surfacePairs on that surface alone. */
+const SURFACE_BUDGET = [
+  "light","dark","light","dark","led","light","dark",
+  "light","dark","light","dark","light","led","light"
+];
+// Measured on the standard 12-cell deutan-prior fixture at the shipping band
+// (DEFAULT_LIGHT_FLOOR = 0.30), all 66 pairs, counting which surface is the argmin:
+//   id     0/66   0.0%      weakest pair: id    3.661
+//   light 37/66  56.1%      weakest pair: light 2.143
+//   dark  28/66  42.4%      weakest pair: dark  2.129
+//   led    1/66   1.5%      weakest pair: led   3.046
+// id never binds -- it is never the weakest rendering -- so it never gets a trial.
+// light/dark are near-equal (roughly 57:43, not the spec's 10:4) and get the bulk of
+// the 14-slot budget below (7 and 5). led binds only 1.5% of the time and its own
+// weakest pair (3.046) sits well above a typical posterior mean (~2.1), so led trials
+// will mostly be easy and carry little information about S. It is sampled anyway, at
+// 2/14 -- a DELIBERATE OVER-WEIGHTING relative to its 1.5% binding rate, not something
+// that fell out of the measurement above: the MacroPad is this whole project's reason
+// for existing, and a surface that is never probed is a surface whose model is never
+// validated.
+/* ---------- rev 8: information-maximising placement (spec §6.7) ----------
+   Threshold placement -- what v8 rev 7 did, and what is optimal for S -- is close to
+   WORST-case for discriminating severity: at threshold every hypothesis predicts something
+   near the steep middle of the logistic, so they all agree and the answer separates nothing.
+   Measured, that is ~0.24 nats about severity against ~1.0 nats for a stimulus placed above
+   a trichromat's threshold and below a deficient observer's.
+
+   This returns the EXPECTED POSTERIOR ENTROPY of the severity marginal after asking the
+   given stimulus, averaged over both possible answers. Lower is better. */
+function expectedSevEntropy(post2, dBySev){
+  const w = post2.logp.map(row => row.map(Math.exp));
+  let z = 0; for(const row of w) for(const v of row) z += v;
+  const pre = [];
+  let pCorr = 0;
+  for(let i=0;i<post2.sev.length;i++){
+    pre[i] = new Float64Array(post2.grid.length);
+    for(let g=0;g<post2.grid.length;g++){
+      const p = pCorrect(dBySev[i], post2.grid[g]);
+      pre[i][g] = p;
+      pCorr += (w[i][g]/z)*p;
+    }
+  }
+  let H = 0;
+  for(const correct of [true, false]){
+    const outcome = correct ? pCorr : 1 - pCorr;
+    if(outcome < 1e-12) continue;
+    const q = new Float64Array(post2.sev.length);
+    let qz = 0;
+    for(let i=0;i<post2.sev.length;i++){
+      let s = 0;
+      for(let g=0;g<post2.grid.length;g++)
+        s += (w[i][g]/z)*(correct ? pre[i][g] : 1 - pre[i][g]);
+      q[i] = s; qz += s;
+    }
+    let h = 0;
+    for(let i=0;i<q.length;i++){ const p = q[i]/qz; if(p > 1e-12) h -= p*Math.log(p); }
+    H += outcome*h;
+  }
+  return H;
+}
+// A candidate pair's distance under EVERY severity hypothesis, ON THE SHOWN SURFACE.
+// This is what makes the severity dimension learnable: one stimulus, 19 different
+// predicted distances.
+//
+// Never pairDist here: pairDist's min ranges over every surface, which is exactly the
+// cross-surface leak surfacePairs exists to close (see its comment, and the measured
+// S 0.83-vs-a-true-1.60 / adopted N 23.6-vs-a-true-15 fallout recorded there). The
+// observer judges ONE surface; the likelihood must be told about that surface, or
+// trial.dBySev is a different quantity from trial.d and the posterior is fed a
+// systematically understated distance.
+function pairDistBySev(cellA, cellB, surface){
+  const si = SURFACES.indexOf(surface);
+  if(si < 0) throw new Error(`unknown surface ${surface}`);
+  const t = AXIS_T[surface];
+  return RGSEV_GRID.map(s => {
+    const p = personalProjections(rgSevPrior(s));
+    const a = candidateSurfaceLabs(cellA, p), b = candidateSurfaceLabs(cellB, p);
+    const off = si*p.length*3;
+    let best = Infinity;
+    for(let k=0;k<p.length;k++){
+      const k3 = off + k*3;
+      const dL = (a[k3]-b[k3])*100/t[0], da = (a[k3+1]-b[k3+1])*100/t[1], db = (a[k3+2]-b[k3+2])*100/t[2];
+      const d2 = dL*dL + da*da + db*db;
+      if(d2 < best) best = d2;
+    }
+    return Math.sqrt(best);
+  });
+}
+/* Catch trials are scheduled WITHIN a phase, never off the global trial index.
+   Spec §9 asks for 14 informative + 2 catch in constraint and 3 informative + 1 catch in
+   verify. A global `n % 10 === 9` rule delivered 15 + 1 in constraint, and -- worse --
+   slid verify's catch out of the phase entirely as soon as capacity spent a retry, which
+   silently turned verifyKofM's 2-of-3 into 3-of-4 without anything saying so.
+
+   Positions are indices into the phase's BASE budget, so retries (which only ever extend a
+   phase past its base) always add informative trials and never a catch. capacity has none:
+   its 2 base steps are the N verification itself. */
+const CATCH_SCHEDULE = { constraint: [9, 15], capacity: [], verify: [3] };
+function isCatchStep(quiz){
+  const sched = CATCH_SCHEDULE[quiz.phase];
+  return !!sched && sched.indexOf(quiz.phaseStep || 0) >= 0;
+}
+function nextTrial(quiz, cells, env, nProj){
+  // env is unused here -- carried for interface parity with newPosterior/callers that
+  // already have it in hand, not because this function needs it.
+  const n = quiz.trials.length;
+  const surface = SURFACE_BUDGET[n % SURFACE_BUDGET.length];
+  const isCatch = isCatchStep(quiz);
+  const ranked = surfacePairs(cells, surface, nProj, cells.length*(cells.length-1)/2);
+  let pair, d, dBySev;
+  if(isCatch){
+    // Alternate the two failure directions: a trivially different pair (should be
+    // called "Different") and an identical one (should be called "Same colour").
+    // Alternation keys off how many catches have ALREADY been logged, so it stays
+    // deterministic under the phase-aware schedule above.
+    const trivial = quiz.trials.filter(t => t.isCatch).length % 2 === 0;
+    const p = trivial ? ranked[ranked.length-1] : ranked[0];
+    pair = trivial ? { i: p.i, j: p.j } : { i: p.i, j: p.i };
+    d = trivial ? p.d : 0;
+    dBySev = RGSEV_GRID.map(() => d);   // never reaches the posterior; kept for shape parity
+  } else {
+    // Rev 8: choose by expected information gain over the JOINT posterior. Scanning every
+    // ranked pair would cost |pairs| x |sev| x |S| per trial; the candidates are the ones
+    // bracketing the current S estimate plus the extremes, which is where both the
+    // threshold-seeking and the axis-discriminating placements actually live.
+    const target = posteriorMean(marginalS(quiz.post));
+    const byGap = [...ranked].sort((a, b) => Math.abs(a.d - target) - Math.abs(b.d - target));
+    const probes = byGap.slice(0, 12).concat(ranked.slice(0, 4), ranked.slice(-4));
+    let best = probes[0], bestH = Infinity, bestBySev = null;
+    for(const p of probes){
+      const bs = pairDistBySev(cells[p.i], cells[p.j], surface);
+      const h = expectedSevEntropy(quiz.post, bs);
+      if(h < bestH){ bestH = h; best = p; bestBySev = bs; }
+    }
+    pair = { i: best.i, j: best.j };
+    d = best.d;
+    dBySev = bestBySev;
+  }
+  const cellIdx = cells.map((_, idx) => idx);
+  const grid = composeGrid(cellIdx, [pair.i, pair.j], n);   // seed = trials.length: reproducible
+  return { surface, pair, grid, d, dBySev, isCatch };
+}
+function answerTrial(quiz, trial, said){
+  // said: true = observer answered "Different", false = "Same colour".
+  if(trial.isCatch){
+    quiz.trials = [...quiz.trials, { d: trial.d, isCatch: true }];
+    // Categorical-failure check, not evidence about S: a catch trial's ground truth
+    // is known by construction (pair.i !== pair.j means the shown pair really is
+    // different), so it never touches the posterior.
+    const groundTruthDifferent = trial.pair.i !== trial.pair.j;
+    if(said !== groundTruthDifferent) quiz.catchFails = (quiz.catchFails || 0) + 1;
+    return quiz;
+  }
+  // Rev 8: the joint update needs one distance per severity hypothesis. A trial without
+  // dBySev came from a caller that has not been migrated -- fail rather than silently
+  // collapsing every hypothesis onto trial.d, which would freeze the severity marginal
+  // at its prior and quietly restore the load-bearing button.
+  if(!trial.dBySev) throw new Error('answerTrial: trial has no dBySev (rev 8)');
+  // §7.4's consistency gate (excessLogLoss) needs the model's prediction for this
+  // stimulus and what the observer actually did. Read pModel from the posterior BEFORE
+  // the update -- afterwards the belief has already absorbed the answer and the gate
+  // would be scoring the model against itself. Logging only {d, isCatch}, as rev 8 did,
+  // made every term NaN and left the "your answers aren't lining up" state unreachable.
+  const pModel = pModelOf(quiz.post, trial.dBySev);
+  // The shown pair is genuinely distinct by construction outside a catch trial, so
+  // "Different" (said === true) is the correct answer and `correct` is just that.
+  quiz.trials = [...quiz.trials, { d: trial.d, isCatch: false, pModel, correct: said === true }];
+  quiz.post = posterior2Update(quiz.post, trial.dBySev, said);
+  // Task 10: capacity and verify are the two phases advance() may retry, and it
+  // decides that with verifyKofM over per-step pass/fail. A non-catch trial's shown
+  // pair is always genuinely distinct by construction (nextTrial only emits i===j
+  // inside a catch trial), so the correct answer is always "Different" -- said===true
+  // is that step's pass/fail, independent of the posterior update just above.
+  if(quiz.phase === "capacity" || quiz.phase === "verify"){
+    quiz.phaseResults = [...(quiz.phaseResults || []), said === true];
+  }
+  return quiz;
+}
+
+/* ---------- Task 10: the phase machine (spec §9) ----------
+   Phase 0 PRIOR+SIZE (0 trials) and phase 2 (removed -- per-surface offset fitting
+   was never identifiable) are not in PHASES; they cost nothing to pass through.
+   The four that remain must run constraint before taste (S has to exist before taste
+   can be sampled at equal headroom), capacity before taste (same reason), and end on
+   verify.
+
+   advance(quiz) is PURE BOOKKEEPING: it never builds a stimulus (nextTrial's job)
+   and never reads what the observer said (answerTrial already folded that into
+   quiz.phaseResults, for the two phases that need it, before advance runs). It just
+   tracks how many steps the current phase has spent, whether the phase's retry
+   allowance covers one more, and when to hand the quiz to the next phase. The live
+   loop is: nextTrial -> render -> answerTrial -> advance -> repeat until 'done'. */
+const PHASES = [
+  { name: "constraint", base: 16, retry: 0 },   // 14 informative + 2 catch
+  { name: "capacity",   base: 2,  retry: 4 },
+  { name: "taste",      base: 12, retry: 0 },
+  { name: "verify",     base: 4,  retry: 4 },
+];
+const BUDGET = { nominal: 34, max: 42 };   // 16+2+12+4 nominal; +4+4 worst-case retries = max
+
+function verifyKofM(results){
+  // Majority rule, not any-single-failure: at a 90% resolve target some failures are
+  // EXPECTED, so dropping the palette size on the first miss would fight the model
+  // rather than test it. 2-of-3 passes; 1-of-3 fails.
+  const k = results.filter(Boolean).length;
+  return k > results.length / 2;
+}
+
+function advance(quiz){
+  quiz.step = quiz.step || 0;
+  if(quiz.phase === "done") return quiz;
+  if(quiz.step >= BUDGET.max){ quiz.phase = "done"; return quiz; }   // defensive: should be unreachable
+
+  if(quiz.phase === "prior"){
+    quiz.phase = PHASES[0].name;   // phase 0 spends no trials -- straight to constraint
+    quiz.phaseStep = 0;
+    quiz.phaseResults = [];
+    return quiz;
+  }
+
+  const idx = PHASES.findIndex(p => p.name === quiz.phase);
+  if(idx === -1){ quiz.phase = "done"; return quiz; }   // defensive: unrecognised phase name
+  const spec = PHASES[idx];
+
+  quiz.phaseStep = (quiz.phaseStep || 0) + 1;
+  quiz.step++;
+
+  if(quiz.phaseStep >= spec.base){
+    const extra = quiz.phaseStep - spec.base;             // retries already spent this phase
+    const results = quiz.phaseResults || [];
+    const settled = spec.retry === 0 || verifyKofM(results);
+    const retrying = spec.retry > 0 && extra < spec.retry && !settled;
+    if(!retrying){
+      const next = PHASES[idx + 1];
+      quiz.phase = next ? next.name : "done";
+      quiz.phaseStep = 0;
+      quiz.phaseResults = [];
+    }
+  }
+  return quiz;
+}
+
+/* ---------- Task 11: the taste phase (spec §4.8) ----------
+   Everything before this measures what the observer CAN discriminate. This measures
+   what they LIKE -- among palettes all packed at the SAME adopted N, so preference
+   never secretly re-measures discriminability (v7's bug: colourfulness varied
+   25%->100% between candidates, which changed chroma AND separation at once).
+
+   Three axes, one continuous lever each, single-elimination for the discrete one:
+     hueAnchor  -- 6 evenly spaced anchors, single-elimination bracket, 5 duels
+     chroma     -- [0.10, 0.26], bisection, 4 duels
+     lightFloor -- LIGHT_FLOOR_RANGE ([0.30, 0.44], the Latte/Nord theme anchors), bisection, 3 duels
+   12 duels total, matching PHASES's taste.base and BUDGET.nominal's accounting.
+
+   The hue-anchor axis only works because of `pin` (maximinPack, above): the packer's
+   own optimiser is strong enough that, unpinned, every anchor converges to the SAME
+   palette -- see refineSwap's `start` comment for the measurement. `pin` fixes the
+   anchor cell in place through refinement, at a real, measured cost in separation
+   (4.7-11.7% on the reference fixture) -- hueAnchorCost surfaces that cost rather
+   than hiding it, per the brief: "never present a packer score as an achieved
+   optimum," extended here to "never present a preference as free." */
+const TASTE_AXES = [
+  { key: "hueAnchor",  anchors: [0, 60, 120, 180, 240, 300], duels: 5 },
+  { key: "chroma",     range: [0.10, 0.26], duels: 4 },
+  { key: "lightFloor", range: LIGHT_FLOOR_RANGE, duels: 3 },
+];
+// The background value each axis packs at while a DIFFERENT axis is under test --
+// the chroma axis's own midpoint, so the hue-anchor axis (which runs first, before
+// chroma has settled) isn't secretly asking "which hue, at the dullest chroma".
+const TASTE_CHROMA_DEFAULT = (TASTE_AXES[1].range[0] + TASTE_AXES[1].range[1]) / 2;
+const TASTE_LIGHTFLOOR_DEFAULT = DEFAULT_LIGHT_FLOOR;
+function newTasteState(){
+  return {
+    duelIdx: 0,          // 0..11 across the whole taste phase
+    hueRound: null,      // current single-elimination round's contenders (angles), null = fresh
+    huePairIdx: 0,       // which pair within hueRound is next
+    hueNextRound: null,  // winners (+ any bye) accumulating for the next round
+    hueAnchor: null,     // settled anchor angle, once the bracket finishes
+    chromaLo: null, chromaHi: null,   // bisection bounds; null = TASTE_AXES chroma.range
+    chroma: null,                     // settled chroma, once its 4 duels finish
+    lightFloorLo: null, lightFloorHi: null,
+    lightFloor: null,
+  };
+}
+function tasteAxisAt(duelIdx){
+  // Which axis (and which step within it) a given 0-based duel index belongs to,
+  // derived from TASTE_AXES.duels rather than hard-coded boundaries -- the single
+  // source of truth nextTasteDuel and applyTasteAnswer both read.
+  let acc = 0;
+  for(const axis of TASTE_AXES){
+    if(duelIdx < acc + axis.duels) return { axis: axis.key, step: duelIdx - acc, spec: axis };
+    acc += axis.duels;
+  }
+  return null;   // past the taste phase's budget -- advance() should have moved on by now
+}
+function nearestByHue(cand, targetHue){
+  // Same rule maximinPack's own unpinned seed selection uses (nearest candidate to a
+  // hue target, tie-broken toward mid-lightness) -- reused here so a "hue anchor" or
+  // a fixed-hue reference cell for the chroma/lightFloor axes means the same thing
+  // everywhere in this file.
+  let bi = 0, bd = Infinity;
+  for(let i=0;i<cand.length;i++){
+    const c = cand[i];
+    const dh = Math.min(Math.abs(c.h - targetHue), 360 - Math.abs(c.h - targetHue));
+    const d = dh + Math.abs(c.L - 0.64)*50;
+    if(d < bd){ bd = d; bi = i; }
+  }
+  return bi;
+}
+function tasteProjs(quiz){
+  // Personal severities once the quiz has a fit; the generic interactive sweep
+  // otherwise (a caller exercising nextTasteDuel with no fit yet -- same fallback
+  // shape as buildPaletteCandidates vs. optimizePersonal elsewhere in this file).
+  return quiz.fit ? personalProjections(quiz.fit) : projections(INTERACTIVE_SEVS);
+}
+function tasteLabsFor(quiz){
+  return quiz.fit ? (lin => personalLabs(lin, quiz.fit)) : labsAllVisions;
+}
+function packAt(cand, n, nProj, hueAnchor){
+  // pin keeps the SAME hue anchored while chroma/lightFloor vary underneath it --
+  // isolating the one axis under test the same way the hueAnchor axis itself does.
+  return maximinPack(cand, n, { nProj, pin: nearestByHue(cand, hueAnchor) });
+}
+function biaxisPack(n, hueAnchor, buildAt, lo, hi){
+  // Builds both ends of a continuous axis's current interval, repacks each at n
+  // (pinned to hueAnchor), and reports the fractional headroom gap between them.
+  // Re-draws (shrinks the shown interval toward its own centre, up to twice) when
+  // that gap exceeds the 15% redraw tolerance -- past that point "which do you
+  // prefer" stops being a preference question and starts being a legibility one.
+  // The shrink only affects what THIS duel shows; applyTasteAnswer narrows the
+  // bisection from the quiz's stored (unshrunk) bounds regardless, so a redraw
+  // never desyncs the search from what was actually asked.
+  let a = lo, b = hi, packLo, packHi, delta;
+  for(let attempt=0; attempt<3; attempt++){
+    const candLo = buildAt(a), candHi = buildAt(b);
+    const nP = nProjFromShape(candLo[0].surfaces.length);
+    packLo = packAt(candLo, n, nP, hueAnchor);
+    packHi = packAt(candHi, n, nP, hueAnchor);
+    delta = Math.abs(packLo.worst - packHi.worst) / Math.max(packLo.worst, packHi.worst, 1e-9);
+    if(delta <= 0.15) break;
+    const mid = (a + b)/2;
+    a = a + (mid - a)*0.5; b = b - (b - mid)*0.5;
+  }
+  return { lo: a, hi: b, packLo, packHi, headroomDelta: delta };
+}
+function nextTasteDuel(quiz, cand, nProj){
+  // PURE: reads quiz.taste's current progress, builds and packs this duel's two
+  // candidates, and returns them -- it never mutates quiz (same convention as
+  // nextTrial). applyTasteAnswer is the only function that advances quiz.taste.
+  const n = quiz.adoptedN;
+  const t = quiz.taste;
+  const info = tasteAxisAt(t.duelIdx || 0) || { axis: "lightFloor", step: TASTE_AXES[2].duels - 1, spec: TASTE_AXES[2] };
+  if(info.axis === "hueAnchor"){
+    const round = t.hueRound || TASTE_AXES[0].anchors.slice();
+    const pairIdx = t.huePairIdx || 0;
+    const angleA = round[pairIdx*2], angleB = round[pairIdx*2 + 1];
+    const chroma = t.chroma != null ? t.chroma : TASTE_CHROMA_DEFAULT;
+    const lightFloor = t.lightFloor != null ? t.lightFloor : TASTE_LIGHTFLOOR_DEFAULT;
+    const packA = maximinPack(cand, n, { nProj, pin: nearestByHue(cand, angleA) });
+    const packB = maximinPack(cand, n, { nProj, pin: nearestByHue(cand, angleB) });
+    const taste_a = { hueAnchor: angleA, chroma, lightFloor };
+    const taste_b = { hueAnchor: angleB, chroma, lightFloor };
+    const headroomDelta = Math.abs(packA.worst - packB.worst) / Math.max(packA.worst, packB.worst, 1e-9);
+    return { a: { cells: packA.cells, worst: packA.worst, taste: taste_a },
+             b: { cells: packB.cells, worst: packB.worst, taste: taste_b },
+             axis: "hueAnchor", headroomDelta };
+  }
+  const hueAnchor = t.hueAnchor != null ? t.hueAnchor : TASTE_AXES[0].anchors[0];
+  if(info.axis === "chroma"){
+    const lo = t.chromaLo != null ? t.chromaLo : TASTE_AXES[1].range[0];
+    const hi = t.chromaHi != null ? t.chromaHi : TASTE_AXES[1].range[1];
+    const lightFloor = t.lightFloor != null ? t.lightFloor : TASTE_LIGHTFLOOR_DEFAULT;
+    const projs = tasteProjs(quiz), labsFor = tasteLabsFor(quiz), bands = bandsFor(lightFloor);
+    const r = biaxisPack(n, hueAnchor, chroma => buildCandidates(chroma, projs, labsFor, bands), lo, hi);
+    const taste_a = { hueAnchor, chroma: r.lo, lightFloor };
+    const taste_b = { hueAnchor, chroma: r.hi, lightFloor };
+    return { a: { cells: r.packLo.cells, worst: r.packLo.worst, taste: taste_a },
+             b: { cells: r.packHi.cells, worst: r.packHi.worst, taste: taste_b },
+             axis: "chroma", headroomDelta: r.headroomDelta };
+  }
+  // lightFloor
+  const chroma = t.chroma != null ? t.chroma : TASTE_CHROMA_DEFAULT;
+  const lo = t.lightFloorLo != null ? t.lightFloorLo : TASTE_AXES[2].range[0];
+  const hi = t.lightFloorHi != null ? t.lightFloorHi : TASTE_AXES[2].range[1];
+  const projs = tasteProjs(quiz), labsFor = tasteLabsFor(quiz);
+  const r = biaxisPack(n, hueAnchor, lf => buildCandidates(chroma, projs, labsFor, bandsFor(lf)), lo, hi);
+  const taste_a = { hueAnchor, chroma, lightFloor: r.lo };
+  const taste_b = { hueAnchor, chroma, lightFloor: r.hi };
+  return { a: { cells: r.packLo.cells, worst: r.packLo.worst, taste: taste_a },
+           b: { cells: r.packHi.cells, worst: r.packHi.worst, taste: taste_b },
+           axis: "lightFloor", headroomDelta: r.headroomDelta };
+}
+function applyTasteAnswer(quiz, winner){
+  // MUTATES and returns quiz.taste's progress (same mutate-and-return convention as
+  // answerTrial/advance, not posteriorUpdate's fresh-object one) — winner is "a" or
+  // "b", matching the side nextTasteDuel just served. Needs no duel object: it
+  // recomputes the same angles/bounds nextTasteDuel would from quiz.taste alone, so
+  // callers may fast-forward through an axis by calling this without ever painting
+  // the intervening duels (see the Task 11 tests' hue/chroma fast-forwards).
+  const t = quiz.taste;
+  const duelIdx = t.duelIdx || 0;
+  const info = tasteAxisAt(duelIdx);
+  if(!info) return quiz;   // past budget -- advance() owns phase transitions, not this
+  if(info.axis === "hueAnchor"){
+    const round = t.hueRound || TASTE_AXES[0].anchors.slice();
+    const pairIdx = t.huePairIdx || 0;
+    const angleA = round[pairIdx*2], angleB = round[pairIdx*2 + 1];
+    const winAngle = winner === "a" ? angleA : angleB;
+    const nextRound = (t.hueNextRound || []).slice();
+    nextRound.push(winAngle);
+    const duelsThisRound = Math.floor(round.length/2);
+    const nextPairIdx = pairIdx + 1;
+    if(nextPairIdx >= duelsThisRound){
+      const bye = (round.length % 2) ? round[round.length - 1] : null;   // odd leftover auto-advances
+      const advancing = bye !== null ? [...nextRound, bye] : nextRound;
+      if(advancing.length === 1){
+        t.hueAnchor = advancing[0]; t.hueRound = null; t.huePairIdx = 0; t.hueNextRound = null;
+      } else {
+        t.hueRound = advancing; t.huePairIdx = 0; t.hueNextRound = null;
+      }
+    } else {
+      t.hueRound = round; t.huePairIdx = nextPairIdx; t.hueNextRound = nextRound;
+    }
+  } else if(info.axis === "chroma"){
+    const lo = t.chromaLo != null ? t.chromaLo : TASTE_AXES[1].range[0];
+    const hi = t.chromaHi != null ? t.chromaHi : TASTE_AXES[1].range[1];
+    const mid = (lo + hi)/2;
+    t.chromaLo = lo; t.chromaHi = hi;
+    if(winner === "a") t.chromaHi = mid; else t.chromaLo = mid;
+    if(info.step === TASTE_AXES[1].duels - 1) t.chroma = (t.chromaLo + t.chromaHi)/2;
+  } else if(info.axis === "lightFloor"){
+    const lo = t.lightFloorLo != null ? t.lightFloorLo : TASTE_AXES[2].range[0];
+    const hi = t.lightFloorHi != null ? t.lightFloorHi : TASTE_AXES[2].range[1];
+    const mid = (lo + hi)/2;
+    t.lightFloorLo = lo; t.lightFloorHi = hi;
+    if(winner === "a") t.lightFloorHi = mid; else t.lightFloorLo = mid;
+    if(info.step === TASTE_AXES[2].duels - 1) t.lightFloor = (t.lightFloorLo + t.lightFloorHi)/2;
+  }
+  t.duelIdx = duelIdx + 1;
+  return quiz;
+}
+function hueAnchorCost(cand, n, nProj, hueAnchor){
+  // The price of preference, made visible rather than assumed away (Global
+  // constraints: "all packer scores are LOWER BOUNDS... never present one as an
+  // achieved optimum"): how much worst-pair separation the settled anchor cost
+  // relative to the UNPINNED optimum on the same candidate set and N. Both packs
+  // are real, independently computed calls -- cost is derived, never asserted.
+  const reference = maximinPack(cand, n, { nProj });
+  const anchored = maximinPack(cand, n, { nProj, pin: nearestByHue(cand, hueAnchor) });
+  return { reference: reference.worst, anchored: anchored.worst,
+           cost: (reference.worst - anchored.worst) / reference.worst };
+}
+
+const CORE = { fnv1a, hexToLin, linToHex, linToOklab, oklabToLin, lchToHex, labToLch,
+  maxChroma, machadoMat, simulate, labsAllVisions, variantsFor,
+  pairDist, pairDistIdentity, surfacePairs, nextTrial, answerTrial,
+  expectedSevEntropy, pairDistBySev, CATCH_SCHEDULE, isCatchStep,
+  PHASES, BUDGET, advance, verifyKofM,
+  maximinPack, envelope, optimizePalette, optimizePersonal,
+  binSevWeights, buildMargContext, margDistMatrix, margD, margEnvelope, margWorstOf, margWorstFromHex, margGateIndex, MARG_GATE_TAIL,
+  calCode, parseCalCode, brettelTritan, brettelTritanAt,
+  newQuizState,
+  resetQuizHistory, applyPriorPure, restoreFitPure,
+  TASTE_AXES, TASTE_CHROMA_DEFAULT, nextTasteDuel, applyTasteAnswer, hueAnchorCost,
+  GUESS_RATE, LAPSE, SLOPE, pCorrect, newPosterior, posteriorUpdate, posteriorWeights, posteriorMean, posteriorQuantile, posteriorSdLog,
+  newPosterior2, posterior2Update, posterior2Weights, pModelOf, sevWeights, sevMean, marginalS,
+  P_RESOLVE_TARGET, pResolve, nSafe, adoptionMargin, nForS, nBand, excessLogLoss, quizState,
+  PRIOR_PRESETS, RGSEV_RATIO, RGSEV_GRID, rgSevPrior, MARG_SEV,
+  RGSEV_DECLARED_MASS, RGSEV_NORMAL_MAX, declaredSevWeights,
+  contrastRatio, bgTextFor, BANDS, LIGHT_FLOOR_RANGE, DEFAULT_LIGHT_FLOOR, bandsFor,
+  GROUNDS, MIN_GROUND_CONTRAST, SURFACES, INTERACTIVE_SEVS, FINAL_SEVS,
+  STONE_KC, sizeInflation, SUBTENSE, axisThresholds,
+  surfaceColors, projections, personalProjections, candidateSurfaceLabs, buildCandidates, scoreSurfaces,
+  warmWhitePoint, NIGHTLIGHT_K,
+  srgbEncode, OCCUPIED_SCALE, LED_L_FLOOR, PAD_OBSTACLES, padOccupiedLin, ledLitEnough, nearObstacle,
+  emitPalette, runSelfTest,
+  GRID, DEFAULT_PX_PER_KEY, composeGrid };
+/*CORE-END*/
+
+/* ---------- color math: sRGB <-> linear <-> OKLab/OKLCH ---------- */
+
+
+/* ---------- CVD simulation: Machado et al. 2009, severity 1.0 ---------- */
+function simHex(hex, type){
+  if(type === "normal") return hex;
+  return linToHex(simulate(hexToLin(hex).map(clamp01), type));
+}
+
+/* ---------- Machado 2009 anomalous-trichromacy tables (severity 0.0..1.0, step 0.1) ----------
+   Row-major 3x3 linear-RGB matrices from Machado, Oliveira & Fernandes (2009), via colour-science.
+   Linear interpolation between adjacent tabulated severities, per the paper's recommendation. */
+
+/* ---------- personal mode: pack for the one calibrated observer ----------
+   The fit lives in QUIZ.fit (declared with the quiz state below), not in a module-level
+   FIT: one object holds the whole quiz so it can be reset. Note that QUIZ.fit is the
+   DECLARED point severity -- since rev 8 it no longer packs the displayed palette
+   (recompute packs from QUIZ_MARG, the measured posterior); it survives as the CH3 wire
+   format's severity triple and as the key for the identity-only scores below. */
+function youScoreHexes(hexes, fit){
+  // identity-only by necessity: this also scores prior-art palettes, which are bare
+  // hex lists with no variant surfaces (see pairDistIdentity)
+  const keys = personalKeys(fit);
+  const items = hexes.map(h => ({ labs: personalLabs(hexToLin(h).map(clamp01), fit) }));
+  let d = Infinity;
+  for(let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++)
+    d = Math.min(d, pairDistIdentity(items[i], items[j], keys));
+  return d;
+}
+
+/* ---------- the quiz state ----------
+   The whole quiz -- trials, posterior, prior, taste, phase -- is ONE object so it can be
+   reset wholesale; CORE owns its shape (see newQuizState), this layer only serves trials
+   and paints the result.
+
+   The measurement model is the ZEST posterior above: a joint belief over (S, rgSev),
+   updated per trial by posterior2Update against one distance per severity hypothesis.
+   Rev 1's coordinate-descent refit of (sp, sd, st) against a fixed dEok is GONE (Task 9
+   deleted refitPure), and nothing fits dEok any more -- it is frozen wire-format
+   plumbing, never a measurement. */
+const QUIZ = newQuizState();
+// Calibration scale for the block-grid stimulus (spec §5): a single uniform factor
+// applied to DEFAULT_PX_PER_KEY, dragged until the on-screen keys match the real
+// macropad. Uniform scaling keeps cap + bezel == pitch intact at every setting.
+// Persistence alongside the rest of the calibration code is Task 13's job.
+let KEY_SCALE = 1;
+
+/* --- the block-grid stimulus, UI half (spec §5, Task 8) ---
+   composeGrid (CORE) only knows abstract ids; this maps those ids to the two
+   cells actually under test plus the rest of the live palette as filler, and
+   paints the result at true macropad key size. */
+function renderGridInto(elId, compose, surface, pxPerKey){
+  // Task 11: renderGrid factored to take a target element -- the taste phase paints
+  // TWO grids side by side (one per candidate), where the original only ever painted
+  // the single #duel-pair grid. A null slot (fewer cells than physical keys) paints
+  // an empty keycap rather than indexing surface(null).
+  const { slots, marked } = compose;
+  const [m0, m1] = marked;
+  const g = $(elId);
+  g.style.gridTemplateColumns = `repeat(${GRID.cols}, ${pxPerKey.cap}px)`;
+  g.style.gridAutoRows = `${pxPerKey.cap}px`;
+  g.style.gap = `${pxPerKey.bezel}px`;
+  g.innerHTML = slots.map((id, i) => id === null
+    ? `<div class="keycap empty"></div>`
+    : `<div class="keycap${i === m0 || i === m1 ? " marked" : ""}" style="background:${surface(id)}"></div>`
+  ).join("");
+}
+function renderGrid(compose, surface, pxPerKey){ renderGridInto("duel-pair", compose, surface, pxPerKey); }
+
+/* ---------- Task 10/12: the live quiz -- driven by the new engine, and only it ----------
+   The old duel-era loop (frontier pairs, probe pairs, per-call display distortion,
+   a champion/challenger duel UI) is gone (Task 12). What runs the panel is: nextTrial
+   for the stimulus, answerTrial for the response, advance for phase/budget bookkeeping,
+   renderGrid for display. QUIZ.fit (severities) is set once from the chosen prior when
+   the quiz starts and never refit afterward -- nothing in the live UI answers the old
+   coordinate-descent duel loop above, so personal-mode palette packing and taste
+   comparisons all read whatever the prior set. */
+let QUIZ_CAND = null, QUIZ_NPROJ = 0, QUIZ_ENV = null, QUIZ_CELLS = null, CURRENT_TRIAL = null;
+let QUIZ_MARG = null;   // rev 8: the severity-marginalisation context the packer/envelope run on
+let NO_VIABLE_N = false;
+
+function surfaceHexFor(cell, surface){
+  const s = surfaceColors(cell);
+  if(surface === "led") return linToHex(padOccupiedLin(s.led));   // same occupied-key model as the pad
+  return linToHex(s[surface] ?? s.id);
+}
+function paintTrial(){
+  if(!CURRENT_TRIAL) return;
+  const pxPerKey = { pitch: DEFAULT_PX_PER_KEY.pitch*KEY_SCALE, cap: DEFAULT_PX_PER_KEY.cap*KEY_SCALE, bezel: DEFAULT_PX_PER_KEY.bezel*KEY_SCALE };
+  renderGrid(CURRENT_TRIAL.grid, id => surfaceHexFor(QUIZ_CELLS[id], CURRENT_TRIAL.surface), pxPerKey);
+  // innerHTML, not textContent: this string carries <b> markup, and textContent rendered the
+  // tags literally on screen ("testing the <b>light</b> surface"). CURRENT_TRIAL.surface is
+  // one of the fixed SURFACES literals, never user input, so there is nothing to escape.
+  $("duel-ctx").innerHTML =
+    `testing the <b>${CURRENT_TRIAL.surface}</b> surface${CURRENT_TRIAL.isCatch ? " — catch check, not scored toward S" : ""} · ` +
+    `rendered at true macropad key size — the marked keys are the pair in question; drag the slider above if the grid doesn't match your macropad`;
+}
+function updateQuizProgress(){
+  const names = PHASES.map(p => p.name);
+  const idx = names.indexOf(QUIZ.phase);
+  // Second channel besides hue (Chris's CVD constraint): glyph SHAPE (○/◐/●) plus
+  // underline+weight carry phase state, same discipline as .warnbanner above.
+  const glyphs = names.map((n, i) => {
+    const done = QUIZ.phase === "done" || idx > i;
+    const active = i === idx;
+    const mark = done ? "●" : active ? "◐" : "○";
+    return `<span class="${active ? "phase-active" : done ? "phase-done" : "phase-pending"}">${mark} ${n}</span>`;
+  }).join("&nbsp;&nbsp;");
+  const base = QUIZ.phase === "done" ? 0 : (PHASES[idx] ? PHASES[idx].base : 0);
+  // Rev 8: QUIZ.post is a post2 (joint S x severity); nBand/pResolve/nSafe/posteriorMean
+  // etc. all take the 1-D shape, so every such call marginalises the severity dimension
+  // out first via marginalS -- passing the 2-D posterior straight through would not
+  // throw, it would silently read logp as an array of rows.
+  const S = QUIZ.post ? posteriorMean(marginalS(QUIZ.post)) : null;
+  const informative = QUIZ.trials.filter(t => !t.isCatch).length;
+  const qs = QUIZ.post ? quizState(marginalS(QUIZ.post), informative, QUIZ.trials, QUIZ.catchFails || 0) : null;
+  $("fit-readout").innerHTML =
+    `${glyphs}<br>` +
+    // BOTH budget numbers shown, never one hiding the other (spec: retries must not
+    // be hidden inside a single figure the phase table already spends in full).
+    `step <b>${QUIZ.step}</b> of <b>${BUDGET.nominal}</b> nominal (worst case <b>${BUDGET.max}</b> with retries) — ` +
+    `this phase: <b>${QUIZ.phaseStep}</b>/${base}<br>` +
+    (S !== null ? `sensitivity estimate S &asymp; <b>${S.toFixed(2)}</b> threshold units` : "") +
+    (qs ? ` — <span class="calprog">${qs.label}</span>` : "") +
+    (QUIZ.catchFails ? ` · <b>${QUIZ.catchFails}</b> catch miss${QUIZ.catchFails === 1 ? "" : "es"}` : "");
+}
+function renderQuizDone(){
+  CURRENT_TRIAL = null;
+  $("duel-ctx").textContent = "quiz complete — see the readout below.";
+  $("ans-easy").disabled = true;
+  $("ans-close").disabled = true;
+  updateQuizProgress();
+  renderSevReadout();
+}
+function serveTrial(){
+  if(QUIZ.phase === "done"){ renderQuizDone(); return; }
+  // Task 11: the taste phase is a different KIND of question (preference, not
+  // discrimination) with its own panel (§0c) -- it does not run through
+  // nextTrial/answerTrial/the duel-area buttons at all.
+  if(QUIZ.phase === "taste"){ CURRENT_TRIAL = null; serveTasteDuel(); updateQuizProgress(); return; }
+  $("ans-easy").disabled = false;
+  $("ans-close").disabled = false;
+  CURRENT_TRIAL = nextTrial(QUIZ, QUIZ_CELLS, QUIZ_ENV, QUIZ_NPROJ);
+  paintTrial();
+  updateQuizProgress();
+}
+const currentChroma = () => 0.10 + (P.vib/100)*0.16;
+function margContextStale(){
+  // The staleness TEST alone, with no rebuild. answerQuiz needs to know a multi-second
+  // rebuild is coming BEFORE it starts, so it can paint a message first -- a browser will
+  // not repaint mid-tick, so asking afterwards is asking too late. Kept beside
+  // ensureMargContext so the two conditions cannot drift apart; if you change one, change both.
+  if(!QUIZ.post) return false;
+  if(!QUIZ_MARG) return true;
+  if(QUIZ_MARG.chroma !== currentChroma()) return true;
+  const wNow = binSevWeights(QUIZ.post);
+  return wNow.some((v, k) => Math.abs(v - QUIZ_MARG.weights[k]) > 0.02);
+}
+function ensureMargContext(){
+  // THE rebuild path for the marginalisation context. There is deliberately only one:
+  // a second would drift from this one, and the packer would end up scoring against a
+  // context nobody kept current. recompute() calls this first, so every repaint -- an
+  // answer, a slider, a taste adoption -- passes through the same staleness test.
+  //
+  // Two things invalidate a context, and it must fire on either:
+  //  - the binned severity WEIGHTS moved. Rebuilding on every answer costs the full
+  //    envelope (~1.3s), so this only fires past a 0.02 shift, which makes a settled
+  //    posterior ~free. That threshold is deliberate -- do not lower it or remove it.
+  //  - the CHROMA moved. buildMargContext builds its candidate SET at a chroma, so a
+  //    context built at a different one has the packer scoring the wrong candidates.
+  if(!QUIZ.post) return false;
+  const chroma = currentChroma();
+  const wNow = binSevWeights(QUIZ.post);
+  const stale = !QUIZ_MARG || QUIZ_MARG.chroma !== chroma
+    || wNow.some((v, k) => Math.abs(v - QUIZ_MARG.weights[k]) > 0.02);
+  if(!stale) return false;
+  QUIZ_MARG = buildMargContext(chroma, wNow);
+  QUIZ_CAND = QUIZ_MARG.cells;
+  QUIZ_NPROJ = QUIZ_MARG.projSets[0].length;
+  QUIZ_ENV = margEnvelope(QUIZ_MARG, 24);
+  QUIZ_CELLS = maximinPack(QUIZ_CAND, 12, { nProj: QUIZ_NPROJ, D: margD(QUIZ_MARG) }).cells;
+  return true;
+}
+function answerQuiz(said){
+  if(!CURRENT_TRIAL || QUIZ.phase === "done" || QUIZ.phase === "taste") return;
+  answerTrial(QUIZ, CURRENT_TRIAL, said);   // mutates QUIZ in place
+  advance(QUIZ);
+  // Task 12: N is a live readout off the ZEST posterior (see recompute's own
+  // comment) -- there is no "Find my max N" button any more, so every answer that
+  // moves the posterior repacks the visible palette instead of waiting for a click.
+  // recompute() runs ensureMargContext() itself, so the answer that moved the severity
+  // marginal also refreshes the context the repack is scored against.
+  // A rebuild costs 1.6-2.7s (margEnvelope packs 19 sizes x 48 restarts) and fires roughly
+  // four times in a quiz, when the severity estimate moves enough to matter. That is real
+  // work, but a silent multi-second freeze on an answer click is the exact complaint that
+  // opened this work -- "is this cranking on a difficult algorithm or is it a bug?" -- and
+  // startQuiz already solved it. Same treatment: say what is happening, and defer a frame so
+  // the message actually paints before the tick that blocks.
+  if(margContextStale()){
+    withBusy("your severity estimate moved — repacking your palette, a couple of seconds…",
+      () => { recompute(); serveTrial(); });
+    return;
+  }
+  recompute();
+  serveTrial();
+}
+function unlockQuizUI(){
+  $("duel-area").classList.remove("hidden");
+  $("taste-area").classList.remove("hidden");
+  $("taste-locked").classList.add("hidden");
+  $("cal-codeout").value = calCode(QUIZ.fit, { n: P.n, rotation: P.rotation, vib: P.vib }, QUIZ.post);
+}
+// Building the candidate set + envelope pays ZEST's one-time ~1.6s cost (Task 6
+// finding), once per observer (a prior pick or a code restore), not per render.
+// This quiz packs its OWN reference-size (12) cell set from the chosen prior, the
+// same convention the CORE test suite uses throughout.
+// The envelope is ~1.3-1.6s of genuine packing (19 sizes x 48 restarts). A browser will
+// not repaint mid-tick, so painting a "working" message and computing in the same tick
+// shows the user nothing. Two rAFs: the first lets the message paint, the second runs
+// after that paint has actually landed.
+function withBusy(message, work){
+  $("duel-ctx").innerHTML = `<span class="calprog">${message}</span>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => work()));
+}
+function startQuiz(){
+  withBusy("building your candidate set and capacity curve — about 1.5 seconds…", () => {
+    const chroma = currentChroma();
+    // The posterior's own grid still comes from a single-severity candidate set: it only
+    // needs a plausible SPAN for S, and paying the marginalised build twice would double
+    // the visible wait for no gain in the grid's endpoints.
+    const seedProjs = personalProjections(QUIZ.prior);
+    const seedCand = buildCandidates(chroma, seedProjs, labsAllVisions);
+    const seedEnv = envelope(seedCand, nProjFromShape(seedCand[0].surfaces.length), 24);
+    QUIZ.post = newPosterior2(seedCand, seedProjs.length, seedEnv, QUIZ.priorName || "none");
+    // Everything the packer and the readout use is marginalised over that posterior.
+    // Drop the old context first: a new observer whose declared weights and chroma happen
+    // to match the previous one's would otherwise inherit their context via the staleness
+    // test in ensureMargContext.
+    QUIZ_MARG = null;
+    ensureMargContext();
+    QUIZ.phase = "prior";
+    QUIZ.trials = []; QUIZ.catchFails = 0; QUIZ.step = 0; QUIZ.phaseStep = 0; QUIZ.phaseResults = [];
+    // Task 11: a new observer must not inherit the previous one's taste candidate set
+    // (ensureTasteCand memoizes on TASTE_CAND being non-null) or adopted N.
+    TASTE_CAND = null; TASTE_NPROJ = 0; CURRENT_TASTE_DUEL = null;
+    QUIZ.adoptedN = null;
+    $("taste-status").textContent = "queued — this activates once the discrimination phase above finishes";
+    $("taste-cards").innerHTML = "";
+    recompute();
+    advance(QUIZ);
+    serveTrial();
+  });
+}
+
+/* --- Task 11: the taste phase's own panel --- nextTasteDuel/applyTasteAnswer
+   (CORE) drive §0c, same split as the constraint/capacity/verify phases use
+   nextTrial/answerTrial. */
+let TASTE_CAND = null, TASTE_NPROJ = 0, CURRENT_TASTE_DUEL = null;
+function ensureTasteCand(){
+  // Built once per observer at TASTE_CHROMA_DEFAULT (the chroma axis's own midpoint)
+  // regardless of whatever P.vib the palette sliders happen to be showing elsewhere
+  // -- the taste phase establishes its OWN colourfulness, it does not inherit one.
+  if(TASTE_CAND) return;
+  const projs = personalProjections(QUIZ.fit);
+  TASTE_CAND = buildCandidates(TASTE_CHROMA_DEFAULT, projs, lin => personalLabs(lin, QUIZ.fit));
+  TASTE_NPROJ = nProjFromShape(TASTE_CAND[0].surfaces.length);
+}
+function tasteAxisLabel(axis){
+  return axis === "hueAnchor" ? "hue anchor" : axis === "chroma" ? "colorfulness" : "light-theme lightness floor";
+}
+function paintTasteCard(side, pack){
+  const pxPerKey = { pitch: DEFAULT_PX_PER_KEY.pitch*KEY_SCALE, cap: DEFAULT_PX_PER_KEY.cap*KEY_SCALE, bezel: DEFAULT_PX_PER_KEY.bezel*KEY_SCALE };
+  const slots = new Array(GRID.rows*GRID.cols).fill(null);
+  for(let i=0;i<pack.cells.length && i<slots.length;i++) slots[i] = i;
+  // No marked pair here -- this grid shows the whole candidate palette, not a probed
+  // boundary, so marked stays [-1,-1] (never matches a real slot index).
+  //
+  // TWO renderings, per Chris 2026-08-21. The pad grid alone judged every candidate
+  // through padOccupiedLin's occupied-key dimming (ceiling #838282), which is why the
+  // duels read as "two of the same, and both drab" while the same palettes looked fine
+  // under "Your palette". The pad is where these colours live, so it stays; the monitor
+  // rendering is where the difference is visible, so it joins it.
+  renderGridInto(`taste-grid-${side}`, { slots, marked: [-1, -1] },
+    id => surfaceHexFor(pack.cells[id], "led"), pxPerKey);
+  renderGridInto(`taste-mon-${side}`, { slots, marked: [-1, -1] },
+    id => surfaceHexFor(pack.cells[id], "id"), pxPerKey);
+  // The status-bar half: the same palette rendered as dark-theme window-title text
+  // on a Nord-dark ground, per controller decision 5 -- a preference expressed
+  // against only the key grid is not a preference for the palette as actually used.
+  $(`taste-bar-${side}`).innerHTML = pack.cells.map((c, i) =>
+    `<span class="tastebar-item" style="color:${surfaceHexFor(c, "dark")}">win${i + 1}</span>`
+  ).join("");
+}
+function serveTasteDuel(){
+  ensureTasteCand();
+  if(QUIZ.adoptedN == null){
+    const safe = (QUIZ_ENV && QUIZ.post) ? nBand(QUIZ_ENV, marginalS(QUIZ.post)).safe : null;
+    if(safe == null){
+      // The taste phase compares two palettes at EQUAL N. With no viable N there is no
+      // equal footing to compare on, so refuse rather than invent one: a duel packed at a
+      // fabricated N asks the observer to express a preference between two palettes they
+      // cannot resolve, and records the answer as if it meant something.
+      $("taste-status").innerHTML =
+        `⚠ <b>No palette size works at this colourfulness.</b> Your judged sensitivity ` +
+        `exceeds what any pack from 6 to 24 colours delivers here. Raise <b>colourfulness</b> ` +
+        `and re-run, or re-judge if you were stricter than you meant to be.`;
+      $("taste-cards").innerHTML = "";
+      return;
+    }
+    QUIZ.adoptedN = safe;
+  }
+  CURRENT_TASTE_DUEL = nextTasteDuel(QUIZ, TASTE_CAND, TASTE_NPROJ);
+  const d = CURRENT_TASTE_DUEL;
+  $("taste-cards").innerHTML = ["a","b"].map(s =>
+    `<button class="tastecard" data-side="${s}"><span class="tastelabel">${s.toUpperCase()}</span>` +
+      `<div class="tastesurf">macropad</div><div class="keygrid" id="taste-grid-${s}"></div>` +
+      `<div class="tastesurf">monitor</div><div class="keygrid" id="taste-mon-${s}"></div>` +
+      `<div class="tastebar" id="taste-bar-${s}"></div></button>`
+  ).join("");
+  paintTasteCard("a", d.a); paintTasteCard("b", d.b);
+  const costNote = d.headroomDelta > 0.15
+    ? ` — <span class="calprog">this pair costs ${(d.headroomDelta*100).toFixed(1)}% worst-pair separation between them, a real tradeoff, not noise</span>`
+    : "";
+  $("taste-status").innerHTML =
+    `duel <b>${(QUIZ.taste.duelIdx || 0) + 1}</b> of 12 — varying <b>${tasteAxisLabel(d.axis)}</b>, both packed at N=${QUIZ.adoptedN} — click the one you'd rather live in${costNote}`;
+}
+function renderTasteSettled(){
+  // Task 11 critical finding: the hue anchor is not free. Once it settles, its cost
+  // against the UNANCHORED optimum is computed and shown here rather than buried --
+  // the user gets to knowingly decline the tax a fixed hue anchor imposes.
+  if(!QUIZ.taste || QUIZ.taste.hueAnchor == null) return;
+  ensureTasteCand();
+  // Reaching here means the taste phase settled, which means serveTasteDuel adopted an N --
+  // so a null here is a contradiction, not a case to paper over with a default. This is the
+  // third site of the `|| P.n || 12` pattern that dead-ended the page at step 34 of 34; it
+  // was unreachable behind the hueAnchor guard above, which is exactly how the first two
+  // survived long enough to bite.
+  if(QUIZ.adoptedN == null) return;
+  const n = QUIZ.adoptedN;
+  const cost = hueAnchorCost(TASTE_CAND, n, TASTE_NPROJ, QUIZ.taste.hueAnchor);
+  $("taste-status").innerHTML =
+    `settled — hue anchor <b>${QUIZ.taste.hueAnchor}&deg;</b>` +
+    (QUIZ.taste.chroma != null ? `, colorfulness <b>${QUIZ.taste.chroma.toFixed(3)}</b>` : "") +
+    (QUIZ.taste.lightFloor != null ? `, light floor <b>${QUIZ.taste.lightFloor.toFixed(3)}</b>` : "") +
+    ` — that hue anchor costs <b>${(cost.cost*100).toFixed(1)}%</b> worst-pair separation against ` +
+    `the unanchored optimum (${cost.reference.toFixed(3)} &rarr; ${cost.anchored.toFixed(3)} threshold units). ` +
+    `That is the price of preference, not a bug — a different anchor pays a different tax.`;
+}
+const TASTE_TOTAL_DUELS = TASTE_AXES.reduce((s, ax) => s + ax.duels, 0);   // 12
+function tastePick(side){
+  if(!CURRENT_TASTE_DUEL || QUIZ.phase !== "taste") return;
+  applyTasteAnswer(QUIZ, side);
+  advance(QUIZ);
+  const justSettled = (QUIZ.taste.duelIdx || 0) >= TASTE_TOTAL_DUELS && QUIZ.taste.hueAnchor != null;
+  if(justSettled){
+    // Sync the settled look into the working palette, same promise the old widget
+    // made ("the winner becomes your working palette"), just kept once at the end
+    // of the structured 12-duel run instead of after every click.
+    P.rotation = QUIZ.taste.hueAnchor;
+    P.vib = Math.round(((QUIZ.taste.chroma - TASTE_AXES[1].range[0]) / (TASTE_AXES[1].range[1] - TASTE_AXES[1].range[0])) * 100);
+    recompute();
+  }
+  serveTrial();   // re-dispatches on QUIZ.phase: another taste duel, or on to verify/done
+  if(QUIZ.phase !== "taste") renderTasteSettled();
+}
+
+/* --- priors, codes --- */
+function applyPrior(name){
+  // Guard against a second click landing mid-build: the first click's rAF chain is still
+  // pending, and a second applyPrior would start a concurrent build whose results race.
+  const btns = document.querySelectorAll("#prior-buttons button");
+  btns.forEach(b => b.disabled = true);
+  applyPriorPure(QUIZ, name);   // clears any previous observer's judgments and taste cache
+  for(const x of $("prior-buttons").children) x.classList.toggle("on", x.dataset.p === name);
+  unlockQuizUI();
+  startQuiz();   // QUIZ.fit already exists -- startQuiz's own recompute() shows it immediately
+  requestAnimationFrame(() => requestAnimationFrame(() =>
+    requestAnimationFrame(() => btns.forEach(b => b.disabled = false))));
+}
+function restoreFit(f){
+  restoreFitPure(QUIZ, f);      // same clearing: a pasted code is a different observer
+  if(f.params){                 // CH3: the code also pins the palette that was validated under it
+    P.n = f.params.n;
+    P.rotation = f.params.rotation;
+    P.vib = f.params.vib;
+  }
+  for(const x of $("prior-buttons").children) x.classList.remove("on");  // the code is the baseline now, not a preset
+  unlockQuizUI();
+  startQuiz();
+}
+
+/* ---------- variants: one identity, four rendered surfaces ---------- */
+
+/* ---------- prior art ---------- */
+const PRIOR = [
+  { name:"Okabe–Ito", note:"2008 · 8 colors", hex:["#000000","#E69F00","#56B4E9","#009E73","#F0E442","#0072B2","#D55E00","#CC79A7"] },
+  { name:"Petroff 6", note:"arXiv:2107.02270", hex:["#5790fc","#f89c20","#e42536","#964a8b","#9c9ca1","#7a21dd"] },
+  { name:"Petroff 10", note:"arXiv:2107.02270", hex:["#3f90da","#ffa90e","#bd1f01","#94a4a2","#832db6","#a96b59","#e76300","#b9ac70","#717581","#92dadd"] },
+  { name:"Tol Bright", note:"Paul Tol · 7 colors", hex:["#4477AA","#66CCEE","#228833","#CCBB44","#EE6677","#AA3377","#BBBBBB"] }
+];
+function scoreItems(items){
+  const out = {};
+  for(const v of VISIONS){
+    let d = Infinity;
+    for(let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++)
+      d = Math.min(d, dist(items[i].labs[v], items[j].labs[v]));
+    out[v] = d;
+  }
+  return out;
+}
+const scoreHexes = hexes => scoreItems(hexes.map(h => ({ labs: labsAllVisions(hexToLin(h)) })));
+
+/* ---------- state + rendering ---------- */
+// Task 12: no more mode toggle and no more hand-set n/vib/rotation -- there is one
+// palette, protected for everyone until a prior is picked (0b), then packed for that
+// one calibrated observer. n/vib/rotation stay on P as the packer's own parameters
+// (optimizePalette/optimizePersonal still read p.n/p.vib/p.rotation), but nothing in
+// the UI writes them by hand any more: n comes from the live ZEST posterior (below),
+// vib/rotation from the settled taste duels (tastePick).
+const P = { n:12, vib:45, rotation:0 };
+let vision = "normal";
+let current = null; // {cells (flat), rows|null}
+
+const $ = id => document.getElementById(id);
+const glyph = L => L < 0.56 ? "▂" : L < 0.72 ? "▅" : "█";
+
+// Task 12: N is a live readout, not a click. Before capacity/verify settle it, or
+// once the taste phase has fixed one, this is the number every pack uses.
+function liveN(){
+  // Returns null when the observer's own judged sensitivity is not met by ANY palette
+  // size in 6..24 at the current colourfulness. That is a real, reachable state (Chris
+  // reached it at v45 with a "none" prior), and it is NOT the same as "12". Falling back
+  // to P.n here is what froze the page at step 34 of 34: the honest null became a
+  // plausible number and the UI rendered a palette the observer had just failed.
+  if(QUIZ.adoptedN != null) return QUIZ.adoptedN;
+  if(QUIZ_ENV && QUIZ.post) return nBand(QUIZ_ENV, marginalS(QUIZ.post)).safe;   // may be null
+  return P.n;                       // pre-quiz only: no posterior exists yet
+}
+
+function recompute(){
+  ensureMargContext();
+  const n = liveN();
+  // null means "no size works" -- keep the last drawn palette rather than repacking at a
+  // size the observer cannot resolve, and let renderCapacityWarning explain it (Task 2).
+  NO_VIABLE_N = (n === null);
+  if(!NO_VIABLE_N) P.n = n;
+  if(QUIZ.post && QUIZ_MARG){
+    // Rev 8 §7.7: pack against the MEASURED posterior, marginalised over severity -- NOT
+    // against the declared point severity in QUIZ.fit. QUIZ.fit is the button; packing from
+    // it is what made the declaration load-bearing and the measurement decorative, and it
+    // stranded the whole marginalisation apparatus behind the trial stimuli and the N
+    // readout. The distance matrix is memoised on the context (margD), so this is a pack,
+    // not a rebuild.
+    current = { cells: maximinPack(QUIZ_MARG.cells, P.n,
+      { seedHue: P.rotation, nProj: QUIZ_MARG.projSets[0].length, D: margD(QUIZ_MARG) }).cells,
+      rows: null };
+  } else {
+    current = QUIZ.fit
+      ? { cells: optimizePersonal(P, QUIZ.fit), rows: null }
+      : { cells: optimizePalette(P), rows: null };
+  }
+  render();
+}
+
+function render(){
+  const { cells } = current;
+  const isPers = !!QUIZ.fit;
+  $("sec1-title").textContent = isPers ? "01 \u00b7 Your palette (calibrated)" : "01 \u00b7 Your palette";
+  $("sec1-hint").textContent = isPers
+    ? "the \u2018you\u2019 score is the contract now \u2014 everything else is context"
+    : "glyph \u2582\u2585\u2588 = lightness band (shape cue, not hue)";
+
+  $("colorview").innerHTML = `<div class="swrow">` + cells.map((c,i) => `
+    <div class="sw">
+      <div class="chip" style="background:${simHex(c.hex, vision)}"></div>
+      <div class="meta"><b>${i}</b> ${glyph(c.L)}<br>${c.hex}</div>
+    </div>`).join("") + `</div>`;
+
+  // scores
+  const sc = scoreItems(cells);
+  // The honest number: per-RENDERED-SURFACE worst-case (identity/light-fg/dark-fg/led),
+  // not the identity-only table above. Computed once here and threaded into renderHandoff
+  // below so a render only pays for scoreSurfaces once (finding A, whole-branch review).
+  const surf = scoreSurfaces(cells);
+  const protectedV = isPers ? [] : PAL_VISIONS;
+  const youScore = QUIZ.fit ? youScoreHexes(cells.map(c => c.hex), QUIZ.fit) : null;
+  const vals = VISIONS.map(v => sc[v]*100);
+  const minProt = protectedV.length ? Math.min(...protectedV.map(v => sc[v]*100)) : 0;
+  $("th-you").classList.toggle("hidden", !QUIZ.fit);
+  $("scores").innerHTML = `<td></td>` + VISIONS.map((v,i) => {
+    const prot = protectedV.includes(v);
+    const cls = !prot ? "num na" : Math.abs(vals[i]-minProt) < 1e-6 ? "num low" : "num";
+    return `<td class="${cls}">${vals[i].toFixed(1)}${prot || isPers ? "" : " \u00b7unprotected"}</td>`;
+  }).join("") + (QUIZ.fit ? `<td class="num" style="font-weight:600">${(youScore*100).toFixed(1)}</td>` : "");
+
+  // worst pair among protected visions (personal: the calibrated observer's own keys)
+  const worstKeys = isPers ? personalKeys(QUIZ.fit) : protectedV;
+  let wd = Infinity, wa = 0, wb = 1, wv = "normal";
+  for(let i=0;i<cells.length;i++) for(let j=i+1;j<cells.length;j++)
+    for(const v of worstKeys){
+      const d = dist(cells[i].labs[v], cells[j].labs[v]);
+      if(d < wd){ wd = d; wa = i; wb = j; wv = v; }
+    }
+  // Task 9b: fit.dEok is a frozen legacy constant (nothing fits it any more), so this reads
+  // the posterior's own sensitivity instead -- an actual measurement.
+  //
+  // UNITS (rev 8 review F3): S is in THRESHOLD units and `wd` above is a raw dEok, ~30x
+  // apart, so wd/S rendered a pack with a real 3.4x margin as "0.0x". The ratio has to be
+  // built from two threshold-unit quantities: margWorstOf gives this pack's worst pair in
+  // exactly those units, marginalised over the same posterior S comes from. No conversion
+  // factor is invented anywhere -- when the marginalised number is unavailable the clause
+  // is simply absent, because a missing number is honest and a wrong one is not.
+  const margWorst = isPers && QUIZ.post && QUIZ_MARG ? margWorstOf(QUIZ_MARG, cells) : null;
+  const headroom = margWorst !== null
+    ? ` \u2014 the pack's marginalised worst pair is <b>${(margWorst/posteriorMean(marginalS(QUIZ.post))).toFixed(1)}\u00d7</b> your measured threshold (both in threshold units, no margin)`
+    : "";
+  $("worst").innerHTML = `
+    <span>weakest link:</span>
+    <span class="pair">
+      <span style="background:${simHex(cells[wa].hex, vision)}"></span>
+      <span style="background:${simHex(cells[wb].hex, vision)}"></span>
+    </span>
+    <span>#${wa} \u2194 #${wb} \u00b7 \u0394E ${(wd*100).toFixed(1)} under ${wv} \u2014 this pair bounds the palette${headroom}</span>`;
+
+  // The honest per-surface worst \u2014 names the binding surface, distinct from the
+  // identity-only table/weakest-link line above (finding A).
+  const surfLabel = { identity: "identity", light: "light-fg", dark: "dark-fg", led: "led" };
+  let bindSurf = "identity";
+  for(const k of ["identity","light","dark","led"]) if(Math.abs(surf[k].worst - surf.worst) < 1e-9){ bindSurf = k; break; }
+  $("surfworst").innerHTML =
+    `<span>rendered-surface worst:</span> <span><b>${(surf.worst*100).toFixed(1)}</b> (${surfLabel[bindSurf]}) ` +
+    `\u2014 the honest number across identity/light-fg/dark-fg/led, worst binding surface named</span>`;
+
+  renderCapacityWarning(cells, isPers);
+  // Task 10: repaint the PHASE readout on every render, not just on quiz actions, so
+  // it never goes stale behind unrelated state. (No recursion: updateQuizProgress only
+  // writes DOM.)
+  if(QUIZ.post) updateQuizProgress();
+
+  const k = getStrings().length, Npx = cells.length;
+  const odds = 1 - Math.exp(-k*(k-1)/(2*Npx));
+  $("odds").innerHTML = `Collision odds: with your <b>${k}</b> playground names and <b>${Npx}</b> colors, ~<b>${Math.round(odds*100)}%</b> chance at least two names share a color. More colors lowers this; more distinctness raises it \u2014 that\u2019s the whole trade.`;
+
+  renderPrior();
+  renderSevReadout();
+  renderPlayground();
+  renderHandoff(surf);
+}
+
+function renderCapacityWarning(cells, isPers){
+  // Task 12: rewired onto the LIVE ZEST posterior (QUIZ.post/QUIZ_ENV, built once in
+  // startQuiz) instead of a QUIZ.capacity snapshot from a "Find my max N" button --
+  // that button is gone (Task 12), so nothing else ever populated a snapshot anyway.
+  // Re-check the LIVE pack's rendered worst pair every render, cheaply (pairDist
+  // across the pack) against the posterior's CURRENT belief about S -- envelope()
+  // itself (the ~1.6s cost) is still paid only once, in startQuiz, never here.
+  // Text, a glyph and a border carry the warning: never hue alone.
+  const el = $("cap-warn");
+  if(!isPers || !QUIZ.fit || !QUIZ.post || !QUIZ_ENV){ el.classList.add("hidden"); return; }
+  const projs = personalProjections(QUIZ.fit);
+  const labs = cells.map(c => candidateSurfaceLabs(c, projs));
+  let worst = Infinity;
+  for(let i=0;i<labs.length;i++) for(let j=i+1;j<labs.length;j++)
+    worst = Math.min(worst, pairDist(labs[i], labs[j], projs.length));
+  // Rev 8: QUIZ.post is 2-D (S x severity); marginalise the severity out before feeding
+  // the 1-D posteriorWeights consumer. QUIZ.post.grid and the marginal's grid are the
+  // SAME array reference (marginalS never rebuilds grid), so reading it off the marginal
+  // is purely for clarity here, not correctness.
+  const marg = marginalS(QUIZ.post);
+  const w = posteriorWeights(marg);
+  let p = 0; for(let i=0;i<w.length;i++) p += w[i]*pCorrect(worst, marg.grid[i]);
+  const done = QUIZ.phase === "done";
+  el.classList.toggle("hidden", !(p < P_RESOLVE_TARGET) && !NO_VIABLE_N);
+  if(NO_VIABLE_N){
+    el.innerHTML =
+      `\u26a0 <b>No palette size works here.</b> Your judged sensitivity needs more separation ` +
+      `than any pack from 6 to 24 colours delivers at this colourfulness. Raise ` +
+      `<b>colourfulness</b> \u2014 more chroma gives the packer more room to separate colours \u2014 ` +
+      `or re-run if you judged more strictly than you meant to.`;
+  } else if(p < P_RESOLVE_TARGET){
+    el.innerHTML =
+      `\u26a0 <b>Below your judged capacity.</b> This pack's weakest rendered pair resolves with ` +
+      `probability <b>${(p*100).toFixed(0)}%</b>, short of the <b>${(P_RESOLVE_TARGET*100).toFixed(0)}%</b> target \u2014 ` +
+      (done
+        ? `and the quiz is over, so this is the final answer, not a work in progress. ` +
+          `Raise <b>colourfulness</b> or accept a smaller palette.`
+        : `keep judging: N settles back down as the posterior catches up with more evidence.`);
+  }
+}
+
+function renderSevReadout(){
+  const el = $("sev-readout");
+  if(!QUIZ.post){ el.textContent = ""; return; }
+  const declared = declaredSevWeights(QUIZ.priorName || "none");
+  const now = sevWeights(QUIZ.post);
+  const mass = w => { let s = 0; RGSEV_GRID.forEach((v, i) => { if(v >= RGSEV_NORMAL_MAX) s += w[i]; }); return s; };
+  const d0 = mass(declared), dn = mass(now);
+  const moved = Math.abs(dn - d0) > 0.05;
+  // Text carries the whole message; the arrow is redundant reinforcement, never the
+  // only channel (Chris has red-green CVD and the theme can collapse any hue pair).
+  el.innerHTML =
+    `red-green deficiency — you said <b>${(d0*100).toFixed(0)}%</b> likely, ` +
+    `your answers say <b>${(dn*100).toFixed(0)}%</b> ` +
+    (moved ? `<b>— the measurement is overriding your guess</b>`
+           : `(consistent with your guess so far)`) +
+    ` · severity estimate <b>${sevMean(QUIZ.post).toFixed(2)}</b>`;
+}
+// Rev 8 review F3: the "N x your measured threshold" clause that used to follow the `you`
+// score is GONE, not converted. youScoreHexes is a raw dEok and S is in threshold units, so
+// the ratio was ~30x wrong; and unlike the pack's own worst pair there is no honest
+// threshold-unit version available here -- prior-art palettes are bare hex lists with no
+// rendered surfaces, which is the same reason youScoreHexes is identity-only to begin with.
+// A missing number is honest; a wrong one is not.
+function renderPrior(){
+  const mine ={ name:"⟡ Yours", note:`${current.cells.length} colors · ${QUIZ.fit ? "calibrated" : "safest"} mode`, hex: current.cells.map(c=>c.hex) };
+  $("prior").innerHTML = [mine, ...PRIOR].map(p => {
+    const sc = scoreHexes(p.hex);
+    const cls = p.hex.length > 20 ? "tiny" : "small";
+    return `<div class="row">
+      <div class="name">${p.name}<small>${p.note}</small></div>
+      <div class="swrow" style="gap:6px">${p.hex.map(h =>
+        `<div class="sw ${cls}"><div class="chip" style="background:${simHex(h, vision)}"></div></div>`).join("")}</div>
+      <div class="scores">N <b>${(sc.normal*100).toFixed(1)}</b> · P <b>${(sc.protan*100).toFixed(1)}</b><br>
+                          D <b>${(sc.deutan*100).toFixed(1)}</b> · T <b>${(sc.tritan*100).toFixed(1)}</b>${
+                          QUIZ.fit ? `<br>you <b>${(youScoreHexes(p.hex, QUIZ.fit)*100).toFixed(1)}</b>` : ""}</div>
+    </div>`;
+  }).join("");
+}
+
+function getStrings(){
+  return $("strings").value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,24);
+}
+function renderPlayground(){
+  const strs = getStrings(), N = current.cells.length;
+  const pick = s => current.cells[fnv1a(s) % N];
+  const html = mode => strs.map(s => {
+    const v = variantsFor(pick(s));
+    return `<span class="fg" style="color:${simHex(mode === "light" ? v.light : v.dark, vision)}">${s}</span>
+            <span class="tag" style="background:${simHex(v.bg, vision)};color:${v.bgText}">${s}</span>`;
+  }).join("");
+  $("st-light").innerHTML = html("light");
+  $("st-dark").innerHTML = html("dark");
+  $("st-led").innerHTML = strs.map(s => {
+    const v = variantsFor(pick(s)); const l = simHex(v.led, vision);
+    return `<span class="led-item"><span class="led-dot" style="background:${l};box-shadow:0 0 14px 3px ${l}55, 0 0 4px 1px ${l}"></span><small>${s}</small></span>`;
+  }).join("");
+  $("pgnote").textContent = QUIZ.fit
+    ? "These assignments hold for the calibrated observer on a similar display. LEDs are a different device with a different gamut and white point — sanity-check the macropad by eye once, and if two sessions blur there, keep judging."
+    : "Names that share a bucket share a color exactly — that is the contract. Every hex above is one of the N cells, rendered for its surface; the fg variants are held to 3:1 against the theme backgrounds they sit on.";
+}
+
+function renderHandoff(surf){
+  // surf is scoreSurfaces(cells), passed in by render() so it's computed once per
+  // render rather than twice (this function used to recompute it independently).
+  const cells = current.cells, N = cells.length, isPers = !!QUIZ.fit;
+  const youLine = QUIZ.fit ? `\nFitted observer ("you"): ${(youScoreHexes(cells.map(c => c.hex), QUIZ.fit)*100).toFixed(1)} (min pairwise ΔEok×100, identity-only, at your calibrated severities)` : "";
+  const base = cells.map(c => variantsFor(c));
+  const arr = k => "[" + base.map(v => `"${v[k]}"`).join(",") + "]";
+  const fmtScore = v => Math.abs(v - surf.worst) < 1e-9 ? `**${(v*100).toFixed(1)}**` : (v*100).toFixed(1);
+  const shHexList = base.map(v => `'${v.dark}'`).join(" ");
+  const idTable = cells.slice(0, N).map((c,i) => {
+    const v = base[i];
+    const id = `oklch(${c.L.toFixed(2)} ${c.C.toFixed(3)} ${Math.round(c.h)})`;
+    return `| ${i} | ${id} | ${c.hex} | ${v.light} | ${v.dark} | ${v.bgText} | ${v.led} |`;
+  }).join("\n");
+
+  $("handoff").textContent = `# colorhash — implementer spec (generated by palette lab v7)
+
+Deterministic string→color identity system. Same string ⇒ same cell ⇒ same hue
+everywhere: tmux window titles, Waybar workspace modules, macropad RGB.
+
+## Mode: ${isPers ? "PERSONAL (calibrated-observer maximin)" : "PALETTE (all-CVD maximin)"}
+${isPers
+? `Greedy-maximin packing over a free (L, hue) candidate grid, protected for
+ONE observer, who judged the palette's weakest boundaries pair-by-pair
+("these two: same colour, or different?") rendered at true macropad key size,
+modelled at the pad's own measured occupied-key brightness. Pairwise distance = min ΔEok across the four rendered
+surfaces (identity, light-fg, dark-fg, led), each under Machado(2009)
+protan/deutan simulation at the fitted per-axis severities (0.00 = axis
+intact, 1.00 = dichromat) and tritan via Brettel(1997) at its fitted
+severity. The reliability threshold (ΔE) is at-a-glance trust, not a JND.
+NOT a universal palette: other observers may collide.
+Calibration code (paste into the lab to reproduce): ${calCode(QUIZ.fit, { n: P.n, rotation: P.rotation, vib: P.vib }, QUIZ.post)}`
+: `Greedy-maximin packing over a free (L, hue) candidate grid, protected against
+protan, deutan, and tritan simultaneously -- the state before a prior is picked
+in 0b below. Lightness structure is emergent, not configured -- the optimizer
+discovers it because L survives every projection.`}
+
+## Parameters used
+mode=${isPers ? "personal" : "palette"} · N=${P.n} · rotation=${P.rotation}° · vibrancy=${P.vib}%${
+isPers && QUIZ.post ? `\nFit: red-green ${Math.max(QUIZ.fit.protan, QUIZ.fit.deutan).toFixed(2)} · tritan ${QUIZ.fit.tritan.toFixed(2)} · measured sensitivity S=${posteriorMean(marginalS(QUIZ.post)).toFixed(2)}, severity=${sevMean(QUIZ.post).toFixed(2)} (from the ZEST posterior; the exact severities the packer used are in the calibration code above)` : ""}
+Capacity: ${N} colors
+Scores are worst-case across rendered surfaces (identity, light-fg, dark-fg, led) under
+Machado protan/deutan severity sweep 0.1–1.0 and Brettel 1997 tritanopia (also swept).
+Scores are computed from the exported hex values (the optimizer packs on unquantized
+floats; expect ~0.001 difference).
+
+| surface | worst-case ΔEok ×100 |
+|---|---|
+| identity | ${fmtScore(surf.identity.worst)} |
+| light-fg | ${fmtScore(surf.light.worst)} |
+| dark-fg | ${fmtScore(surf.dark.worst)} |
+| led | ${fmtScore(surf.led.worst)} |${youLine}
+
+## Cells
+| idx | identity | bg | light-fg | dark-fg | bg-text | led |
+|-----|----------|----|----------|---------|---------|-----|
+${idTable}
+
+Variant usage:
+- bg       → colored chip/pill backgrounds; pair with bg-text (#000/#fff)
+- light-fg → colored text on light theme backgrounds
+- dark-fg  → colored text on dark theme backgrounds
+- led      → macropad RGB (identity lightness preserved and stretched to brightness; identity chroma preserved)
+
+## Reference implementation (JavaScript)
+const PALETTE = {
+  bg:    ${arr("bg")},
+  light: ${arr("light")},
+  dark:  ${arr("dark")},
+  bgText:${arr("bgText")},
+  led:   ${arr("led")}
+};
+function fnv1a(s){const bytes=new TextEncoder().encode(s.normalize("NFC"));let h=0x811c9dc5;for(const b of bytes){h^=b;h=Math.imul(h,0x01000193)>>>0;}return h>>>0;}
+function colorFor(str, mode="dark", role="fg"){
+  const i = fnv1a(str) % ${N};
+  if(role === "bg")  return { bg: PALETTE.bg[i], text: PALETTE.bgText[i] };
+  if(role === "led") return PALETTE.led[i];
+  return mode === "light" ? PALETTE.light[i] : PALETTE.dark[i];
+}
+
+## Reference implementation (POSIX sh — for tmux/Waybar glue)
+# FNV-1a 32-bit; hashes the UTF-8 bytes of the NFC-normalized name.
+# Function body is a subshell "( )" on purpose: the IFS assignment (space+TAB+NL,
+# required to split od's output) stays contained, no save/restore dance.
+colorhash_idx() (
+  IFS=' \t
+'
+  h=2166136261
+  for c in $(printf %s "$1" | od -An -tu1); do
+    h=$(( ((h ^ c) * 16777619) % 4294967296 ))
+  done
+  echo $(( h % ${N} ))
+)
+# Palette lookup without eval: quote every hex word (a bare # starts a comment
+# and silently empties \`set --\`), capture the name BEFORE set -- replaces $1,
+# then \`shift idx\` and take $1.  dark-fg variant shown; clone per variant.
+colorhash_dark_fg() {
+  _chidx=$(colorhash_idx "$1")
+  set -- ${shHexList}
+  shift "$_chidx"
+  printf '%s\\n' "$1"
+}
+
+## Notes for the implementer
+1. Determinism is the contract: fnv1a is fixed; cell order is part of the API.
+   Changing any knob reshuffles every assignment — regenerate all configs together.
+2. Hash the UTF-8 bytes of the NFC-normalized name.
+3. tmux: dark-fg/light-fg for window titles per theme; bg+bg-text for the active pill.
+4. Waybar: emit CSS classes .bucket-0..${N-1} with both fg variants; toggle via theme.
+5. Macropad (QMK/KMK): the led hex encodes identity LIGHTNESS as brightness —
+   do not normalize or brightness-equalize the LEDs, that erases the axis.
+   Hex is sRGB gamma-encoded; LED PWM is ~linear. Linearize before writing:
+   pwm = round(255 * (v/255)**2.2) per channel, unless firmware gamma-corrects.${isPers ? `
+6. PERSONAL CAVEAT — this palette is fitted to one observer's thresholds on one
+   display. Min pair under their vision = ${(youScoreHexes(cells.map(c=>c.hex),QUIZ.fit)*100).toFixed(1)} (identity-only ΔEok×100)${QUIZ.post && QUIZ_MARG ? `; marginalised over their severity posterior the worst pair is ${(margWorstOf(QUIZ_MARG, cells)/posteriorMean(marginalS(QUIZ.post))).toFixed(1)}× their measured threshold -- both threshold units, NOT the ΔEok number beside it` : ""}. Do NOT ship it as a general accessible palette; regenerate before a
+   prior is picked (all-CVD palette mode) for anything shared. The macropad has a
+   different gamut and white point than the calibration display — eyeball it once before trusting it.` : `
+6. Colors were maximin-optimized in OKLab over every RENDERED surface (bg, light-fg,
+   dark-fg, led), under Machado(2009) protan/deutan across a severity sweep and
+   Brettel(1997) tritanopia. See the per-surface score table above for the honest
+   worst-case numbers — identity alone always flatters.`}`;
+}
+
+/* ---------- wiring ---------- */
+$("prior-buttons").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  applyPrior(b.dataset.p);
+});
+$("key-scale").addEventListener("input", e => {
+  KEY_SCALE = +e.target.value;
+  $("o-key-scale").textContent = Math.round(KEY_SCALE*100) + "%";
+  paintTrial();   // same trial (quiz.trials.length unchanged) -> same seed/layout, new size
+});
+// Task 10: the buttons drive the new engine (nextTrial/answerTrial/advance), not the
+// old duel loop (answerDuel/serveDuel). "Skip" and "Undo" have no equivalent in the
+// phase machine -- nextTrial always expects an answer, and a ZEST posterior update
+// isn't cleanly reversible the way the old severity refit was -- so both buttons are
+// hidden rather than wired to something that would lie about what they do.
+$("ans-easy").addEventListener("click", () => answerQuiz(true));
+$("ans-close").addEventListener("click", () => answerQuiz(false));
+// Restart is destructive and one click from the answer buttons, so it arms first.
+let restartArmed = null;
+$("quiz-restart").addEventListener("click", () => {
+  const btn = $("quiz-restart");
+  if(!restartArmed){
+    btn.textContent = "Restart — click again to confirm";
+    restartArmed = setTimeout(() => { restartArmed = null; btn.textContent = "Restart quiz"; }, 4000);
+    return;
+  }
+  clearTimeout(restartArmed); restartArmed = null; btn.textContent = "Restart quiz";
+  startQuiz();
+});
+$("taste-cards").addEventListener("click", e => {
+  const b = e.target.closest(".tastecard"); if(!b) return;
+  tastePick(b.dataset.side);
+});
+$("cal-restore").addEventListener("change", e => {
+  const f = parseCalCode(e.target.value);
+  if(f) restoreFit(f);
+  else if(e.target.value.trim()){
+    e.target.value = "";
+    e.target.placeholder = "invalid — expected CH3;p…;d…;t…;T…;n…;r…;v… (older CH2/CH1 codes also accepted)";
+  }
+});
+$("vision").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  vision = b.dataset.v;
+  for(const x of $("vision").children) x.classList.toggle("on", x === b);
+  render();
+});
+$("strings").addEventListener("input", () => { render(); });
+$("copy").addEventListener("click", async () => {
+  // Visible in both directions — text label, not hue-only (echoes #export-copy below).
+  // v6's catch here was silent, which died invisibly on file:// (no permission prompt,
+  // no error surfaced, nothing for the user to see).
+  try {
+    await navigator.clipboard.writeText($("handoff").textContent);
+    $("copy").textContent = "Copied ✓"; $("copy").classList.remove("fail");
+    setTimeout(() => { $("copy").textContent = "Copy spec + reference implementation"; $("copy").classList.remove("fail"); }, 1400);
+  } catch {
+    $("copy").textContent = "copy failed — select the text manually"; $("copy").classList.add("fail");
+    setTimeout(() => { $("copy").textContent = "Copy spec + reference implementation"; $("copy").classList.remove("fail"); }, 2600);
+  }
+});
+
+/* ---------- 05 export: palette.json download/copy + on-load self-test ----------
+   SELF_TEST_VECTORS is a literal copy of vectors.json's `hash` array. This page has no
+   build step, and fetch() of a sibling file:// resource is blocked by Chrome's
+   opaque-origin CORS policy — the self-test must run unconditionally on load even when
+   lab.html is opened as a bare local file, so it cannot depend on fetch succeeding.
+   Keep this in sync with colorhash/vectors.json by hand; test/run.mjs is the source of
+   truth and checks the on-disk file directly, so drift here only weakens the in-page
+   panel, never the CI-equivalent runner. */
+const SELF_TEST_VECTORS = { hash: [
+  { input: "",           fnv1a32: "811c9dc5", mod12: 1 },
+  { input: "a",          fnv1a32: "e40c292c", mod12: 4 },
+  { input: "mirepoix",   fnv1a32: "2f81feba", mod12: 10 },
+  { input: "oracle",     fnv1a32: "f4e20ef7", mod12: 11 },
+  { input: "keymaker",   fnv1a32: "a43019fc", mod12: 0 },
+  { input: "dotfiles",   fnv1a32: "953c3a9f", mod12: 3 },
+  { input: "ws-3",       fnv1a32: "a90090df", mod12: 11 },
+  { input: "dev2",       fnv1a32: "6a09948a", mod12: 2 },
+  { input: "café",       fnv1a32: "a82b5049", mod12: 1 },
+  { input: "recipe box", fnv1a32: "9a56501a", mod12: 10 },
+], palette: null };
+
+function currentPaletteExport(){
+  // Mirrors recompute()'s QUIZ.fit dispatch: whatever's on screen is what gets exported.
+  // QUIZ.fit is null until a prior/calibration is picked, so fall back to a neutral,
+  // uncalibrated fit — calCode still needs a concrete one to stamp the "cal" field.
+  const fit = QUIZ.fit || { protan: 0, deutan: 0, tritan: 0, dEok: 0.06 };
+  const cells = (current && current.cells) ? current.cells : optimizePalette(P);
+  return emitPalette(cells, { ...P, mode: QUIZ.fit ? "personal" : "palette" }, fit, QUIZ.post, QUIZ.priorName);
+}
+function renderSelfTest(){
+  const results = runSelfTest(SELF_TEST_VECTORS);
+  const allPass = results.every(r => r.pass);
+  $("selftest").innerHTML = results.map(r => `
+    <div class="row${r.pass ? "" : " fail"}">
+      <span class="status">${r.pass ? "PASS" : "FAIL"}</span>
+      <span class="name">${r.name}</span>
+      <span class="detail">${r.detail}</span>
+    </div>`).join("") +
+    `<div class="summary">${allPass ? "PASS — all self-tests green on load." : "FAIL — see failing row(s) above."}</div>`;
+}
+$("export-download").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(currentPaletteExport(), null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "palette.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$("export-copy").addEventListener("click", async () => {
+  const status = $("export-copy-status");
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(currentPaletteExport(), null, 2));
+    status.textContent = "Copied ✓"; status.classList.remove("fail");
+  } catch {
+    // v6's handoff-copy catch swallowed this silently, which dies invisibly on
+    // file:// (no clipboard permission prompt, no error surfaced) — say so instead.
+    status.textContent = "copy failed — use Download"; status.classList.add("fail");
+  }
+  setTimeout(() => { status.textContent = ""; status.classList.remove("fail"); }, 2600);
+});
+
+recompute();
+renderSelfTest();
+</script>
+</body>
+</html>
