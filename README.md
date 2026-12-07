@@ -93,7 +93,7 @@ The lab is fully offline. A self-test panel runs on load, verifying the hash imp
 
 The live palette is `~/.config/colorhash/palette.json`. Known consumers:
 [workspaces](https://github.com/chris-biagini/workspaces) (tmux bar, window
-names, the Omarchy bar widget) and [operator](https://github.com/interslice-systems/operator)
+names, the Omarchy bar widget) and [macropad](https://github.com/chris-biagini/macropad)
 (pad LEDs), plus the lab. Replacing the file recolors every surface at once;
 there is no other sync mechanism, by design.
 
@@ -109,7 +109,7 @@ Exit code 0 means the palette is valid. The script recomputes per-surface scores
 
 ## Eyeball test on hardware
 
-If you have access to the MacroPad (requires the [operator](https://github.com/interslice-systems/operator) daemon running), test how your palette looks on the actual hardware before final sign-off:
+If you have access to the MacroPad (requires the [macropad](https://github.com/chris-biagini/macropad) daemon running), test how your palette looks on the actual hardware before final sign-off:
 
 ```
 ./led-test '#ff77a7' '#d14a72' '#9a1d47' '#ff3d81' '#d14a72' '#b7356a' …
@@ -200,7 +200,7 @@ The CH3 code in the `generator.cal` field (e.g., `CH3;p0.00;d0.55;t0.00;T0.0600;
 - **`check_palette.py`**: Independent verifier for palette.json files.
 - **`make-petroff-palette.mjs`**: Generates `palette.json` for Petroff 10, reproducibly.
 - **`palette.json`**: The frozen shipping contract. Checked in; every consumer reads it.
-- **`led-test`**: CLI tool to display palette colors on the MacroPad (requires the operator daemon's `ledtest` watcher).
+- **`led-test`**: CLI tool to display palette colors on the MacroPad (requires the macropad daemon's `ledtest` watcher).
 - **`vectors.json`**: Golden hash vectors for testing, including the expected palette.json.
 - **`test/run.mjs`**: Node test suite (158 checks).
 
