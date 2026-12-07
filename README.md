@@ -8,7 +8,7 @@ See [`docs/design.md`](docs/design.md) for the design spec, research provenance,
 
 Consumers read one file: `~/.config/colorhash/palette.json`. Point it at the clone:
 
-    git clone https://github.com/interslice-systems/colorhash ~/src/colorhash
+    git clone https://github.com/chris-biagini/colorhash ~/src/colorhash
     mkdir -p ~/.config/colorhash
     ln -sfn ~/src/colorhash/palette.json ~/.config/colorhash/palette.json
 
@@ -92,7 +92,7 @@ The lab is fully offline. A self-test panel runs on load, verifying the hash imp
 ## Configuration
 
 The live palette is `~/.config/colorhash/palette.json`. Known consumers:
-[workspaces](https://github.com/interslice-systems/workspaces) (tmux bar, window
+[workspaces](https://github.com/chris-biagini/workspaces) (tmux bar, window
 names, the Omarchy bar widget) and [operator](https://github.com/interslice-systems/operator)
 (pad LEDs), plus the lab. Replacing the file recolors every surface at once;
 there is no other sync mechanism, by design.
